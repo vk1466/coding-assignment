@@ -12,18 +12,42 @@ Chatbot on Vercel (web + Microsoft Teams): answer questions about an uploaded sp
 
 ## Architecture
 
-Dependencies point **inward**. Core never imports channels or UI.
+Dependencies point **inward**. Core never imports channels, features' internals, or UI.
 
-| Area     | Path                     | Role                                            |
-| -------- | ------------------------ | ----------------------------------------------- |
-| Core     | `src/core`               | Channel-agnostic domain logic                   |
-| Features | `src/features/<feature>` | Feature modules + composition wiring            |
-| Channels | `src/channels/<channel>` | Thin web / Teams adapters                       |
-| Shared   | `src/lib`                | Infra (env, db, observability, etc.)            |
-| UI       | `src/components`         | Presentational; shadcn stays in `components/ui` |
+```text
+src/
+  app/                         # Next.js routes (thin)
+  core/                        # channel-agnostic domain logic
+  features/
+    chat/
+    spreadsheet/
+    scheduler/
+    web/                       # web channel feature
+    teams/                     # Teams channel feature
+  lib/
+    clients/
+      ai-gateway/
+      neon/
+      teams/
+      workflow/
+    observability/
+  components/
+    ui/                        # shadcn only — do not edit by hand
+```
+
+| Area     | Path                       | Role                                 |
+| -------- | -------------------------- | ------------------------------------ |
+| Core     | `src/core`                 | Shared domain logic                  |
+| Features | `src/features/<feature>`   | Self-contained feature modules       |
+| Clients  | `src/lib/clients/<vendor>` | Vendor SDK wrappers (lazy singleton) |
+| Shared   | `src/lib`                  | Env, observability, other infra      |
+| UI       | `src/components`           | Presentational; shadcn in `ui/`      |
 
 ## Design rules
 
+- **Folder structure:** every folder has one purpose; files live where a new reader would look first. Keep the tree above predictable as features land.
+- **Feature modules:** each feature (`chat`, `spreadsheet`, `scheduler`, `web`, `teams`) owns its components, hooks, server actions, services, types, and tests under `src/features/<feature>/`. Expose a small public API via `index.ts`; other code imports only from that index, never deep paths. Features do not import each other's internals — shared needs go to `src/core` or `src/lib`. Adding or removing a feature should barely touch anything outside its folder.
+- **External / 3rd-party calls:** every external call (AI Gateway/LLM, Neon, Vercel Workflow, Teams/Bot Framework, any HTTP API) goes through a dedicated client in `src/lib/clients/<vendor>/` (e.g. `src/lib/clients/neon/neon-client.ts`). One shared lazy-singleton instance per vendor. Never create ad-hoc clients or call vendor SDKs/`fetch` from features, routes, or components. Keep vendor setup, env/config, request/response types, error mapping, retries/timeouts, and logging together in that folder. Features depend on the client (or an interface it implements), never on the vendor SDK directly.
 - **Single responsibility:** one reason to change per module. Prefer cohesion over tiny files; split when concerns mix or the file is hard to scan (~200–300 lines is a loose guide). Extract only when reused or clearly separate. No premature abstraction.
 - **Interfaces:** TypeScript interface for anything swappable (storage, scheduler, notifier, metrics). Callers depend on the interface; wire implementations in one composition file per feature.
 - **Naming:** intention-revealing. kebab-case files, PascalCase types/components, camelCase functions (verbs). No `utils.ts` / `helpers.ts` / `misc` dumping grounds (exception: shadcn `lib/utils.ts`). No abbreviations. Name files after what they hold (e.g. `spreadsheet-query-tool.ts`).
