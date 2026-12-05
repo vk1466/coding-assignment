@@ -35,7 +35,7 @@ flowchart LR
 
 ## How Teams will plug in
 
-Teams is not built. The seam is already there: a Vercel Chat SDK Teams adapter calls the same `ChatAgent` with `channel: "teams"`, and a `TeamsNotifier` registers on `ChannelNotifier` to post into the conversation stored on the job's `target`. The web inbox, scheduler, and tools stay put.
+Teams is not built. The seam is already there: a Vercel Chat SDK Teams adapter calls the same `ChatAgent` with `channel: "teams"`, and a `TeamsNotifier` registers on `ChannelNotifier` to post into the conversation stored on the job's `target`. The web inbox, scheduler, and tools stay put. The rest of that work is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Local setup
 
@@ -66,10 +66,6 @@ Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm d
 
 ## What I'd do next
 
-- Microsoft login behind `WorkspaceAccess`.
-- The Teams adapter and `TeamsNotifier`.
-- Persist chat history in Neon.
-- Repeating schedules as a recurrence rule beside `runAt`.
-- Retries around workflow start and delivery.
+The list is [docs/ROADMAP.md](docs/ROADMAP.md). That file is the only place later features are written down, including how each one plugs into the current seams.
 
-This is a coding assignment. The production shape already here is strict types, Zod at the edges, request ids, structured logs, and vendor clients around Neon and the model. Retries, membership, and stored transcripts wait until a task asks for them.
+This is a coding assignment. The production shape already here is strict types, Zod at the edges, request ids, structured logs, and vendor clients around Neon and the model.
