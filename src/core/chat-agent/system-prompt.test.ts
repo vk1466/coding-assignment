@@ -47,6 +47,8 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain('"best"');
     expect(prompt).toContain("state that assumption in one line");
     expect(prompt).toContain("returns no rows");
+    expect(prompt).toContain("sheets do not include it");
+    expect(prompt).toContain("Do not assume a margin");
     expect(prompt).toContain("first 200 rows");
     expect(prompt).toContain("Never invent or estimate");
     expect(prompt).toContain("try once more");

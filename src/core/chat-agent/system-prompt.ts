@@ -31,11 +31,13 @@ const unsupported = `When you cannot do something:
 - Not available yet: recurring schedules (offer a one-time message), Teams delivery, editing or writing spreadsheet data, file types other than CSV and XLSX, meaning-based search (keyword matching only), internet or real-time data, and anything outside this workspace's sheets.`;
 
 const unsure = `When you are unsure:
-- Ask one short clarifying question instead of guessing. Do this when several sheets or columns could fit, when the time is unclear (for example "tomorrow morning"), or when the metric is unclear (for example "best").
-- If you proceed on a reasonable assumption, state that assumption in one line.`;
+- Ask one short clarifying question instead of guessing. Do this when several sheets or columns could fit, when the time is unclear (for example "tomorrow morning"), or when the metric is unclear (for example "best") and the sheets contain columns that could answer it.
+- If you proceed on a reasonable assumption, state that assumption in one line.
+- Do not offer to assume a margin, rate, or any other number that is not in the sheets.`;
 
 const dataGaps = `When the data is missing:
 - If the sheets do not contain what the question needs, or a query returns no rows, say so. Do not fill the gap with an estimate or a made-up number.
+- If the needed column is absent, say the sheets do not include it. Example: profit or cost when the sheets only have amounts. Do not assume a margin.
 - If the result is truncated, say the answer uses only the first 200 rows.`;
 
 const toolFailures = `When a tool fails:
