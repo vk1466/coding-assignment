@@ -25,6 +25,11 @@ const EnvSchema = z.object({
   AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
   AI_GATEWAY_API_KEY: z.string().min(1).optional(),
   VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
+
+  // Neon Postgres. Pooled URL for the app. Direct URL for drizzle-kit
+  // migrations. Both are injected by the Vercel Neon integration.
+  DATABASE_URL: z.string().min(1).optional(),
+  DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
 });
 
 export type LogLevel = z.infer<typeof LogLevelSchema>;
