@@ -2,6 +2,10 @@
 
 import { Streamdown } from "streamdown";
 
+import {
+  formatDecisionBadge,
+  parseDecisionBadge,
+} from "@/core/decisions/decision-view";
 import { cn } from "@/lib/utils";
 
 import type { useWebChat } from "../hooks/use-web-chat";
@@ -127,6 +131,7 @@ export function ChatMessage({
 }) {
   const text = textFromParts(message);
   const isUser = message.role === "user";
+  const decision = isUser ? null : parseDecisionBadge(message.metadata);
 
   return (
     <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
@@ -142,6 +147,15 @@ export function ChatMessage({
           text
         ) : (
           <>
+            {decision ? (
+              <p
+                data-decision={decision.intent}
+                data-confidence={decision.confidence}
+                className="text-muted-foreground mb-1 text-[10px] leading-none font-medium tracking-wide"
+              >
+                {formatDecisionBadge(decision)}
+              </p>
+            ) : null}
             <ToolActivityList parts={message.parts} />
             {text.length > 0 ? (
               <Streamdown

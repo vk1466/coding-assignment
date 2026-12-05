@@ -68,7 +68,11 @@ export const POST = withObservability("chat", async (request) => {
   });
 
   return applyWorkspaceCookie(
-    toUiMessageStreamResponse(result, { "x-request-id": requestId }),
+    toUiMessageStreamResponse(
+      result.stream,
+      { "x-request-id": requestId },
+      result.decision ? { decision: result.decision } : undefined,
+    ),
     cookieId,
   );
 });

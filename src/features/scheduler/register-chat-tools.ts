@@ -21,5 +21,5 @@ function schedulerChatToolFactory(context: ChatContext) {
 
 /** Idempotent. The web chat route calls this; a Teams route should too. */
 export function registerSchedulerChatTools(): void {
-  registerChatToolFactory(schedulerChatToolFactory);
+  registerChatToolFactory(schedulerChatToolFactory, "scheduler");
 }

@@ -33,7 +33,7 @@ export class ChatAgentPromptRunner implements ScheduledPromptRunner {
         source: "schedule",
       },
     });
-    const text = await answerText(result);
+    const text = await answerText(result.stream);
     if (!text) {
       throw new Error("The scheduled question returned an empty answer.");
     }

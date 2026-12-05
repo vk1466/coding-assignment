@@ -1,5 +1,6 @@
 export {
   type AiGatewayClient,
+  type DecideOptions,
   getAiGatewayClient,
   type StreamTextOptions,
   type StreamTextResponse,

@@ -1,6 +1,12 @@
+import { trace } from "@opentelemetry/api";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  experimental_decide,
+  type Experimental_DecisionModel,
+  type Experimental_DecisionQuestion,
+  type Experimental_DecisionResult,
+  type Experimental_DecisionState,
   gateway,
   type LanguageModelUsage,
   type ModelMessage,
@@ -41,9 +47,26 @@ export interface StreamTextOptions {
   abortSignal?: AbortSignal;
 }
 
+export interface DecideOptions<
+  QUESTIONS extends Record<string, Experimental_DecisionQuestion>,
+> {
+  state: Experimental_DecisionState | Readonly<Record<string, unknown>>;
+  questions: QUESTIONS;
+  requestId?: string;
+  abortSignal?: AbortSignal;
+  /** Overrides the gateway decision model. Tests pass the AI SDK mock. */
+  model?: Experimental_DecisionModel;
+  /** Transient retries. Chat decisions pass 0 so a failure can fall through. */
+  maxRetries?: number;
+}
+
 export interface AiGatewayClient {
   /** Streaming chat completion. Returns the AI SDK stream result. */
   streamText(options: StreamTextOptions): Promise<StreamTextResponse>;
+  /** One decision call. Questions in `questions` are answered together. */
+  decide<QUESTIONS extends Record<string, Experimental_DecisionQuestion>>(
+    options: DecideOptions<QUESTIONS>,
+  ): Promise<Experimental_DecisionResult<QUESTIONS>>;
 }
 
 function toModelMessages(
@@ -83,7 +106,109 @@ function recordTokenUsage(
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function decisionLabel(answers: unknown): string {
+  if (!isRecord(answers)) return "none";
+  const intent = answers.intent;
+  if (
+    isRecord(intent) &&
+    intent.type === "choice" &&
+    typeof intent.choice === "string"
+  ) {
+    return intent.choice;
+  }
+  for (const answer of Object.values(answers)) {
+    if (
+      isRecord(answer) &&
+      answer.type === "choice" &&
+      typeof answer.choice === "string"
+    ) {
+      return answer.choice;
+    }
+  }
+  return "none";
+}
+
+function decisionConfidence(providerMetadata: unknown): number | undefined {
+  if (!isRecord(providerMetadata) || !isRecord(providerMetadata.typesafe)) {
+    return undefined;
+  }
+  const confidence = providerMetadata.typesafe.confidence;
+  if (!isRecord(confidence)) return undefined;
+  const named = confidence.intent;
+  if (typeof named === "number" && Number.isFinite(named)) return named;
+  for (const value of Object.values(confidence)) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+  }
+  return undefined;
+}
+
 class AiSdkGatewayClient implements AiGatewayClient {
+  async decide<QUESTIONS extends Record<string, Experimental_DecisionQuestion>>(
+    options: DecideOptions<QUESTIONS>,
+  ): Promise<Experimental_DecisionResult<QUESTIONS>> {
+    const modelId =
+      typeof options.model === "string"
+        ? options.model
+        : (options.model?.modelId ?? env.DECISION_MODEL);
+    const tags: MetricTags = { model: modelId };
+    const started = Date.now();
+
+    return withSpan(
+      "ai.decide",
+      { "ai.model": modelId, "ai.request_id": options.requestId ?? "" },
+      async () => {
+        metrics.increment("ai.decision.requests", 1, tags);
+        try {
+          const result = await experimental_decide({
+            model: options.model ?? gateway.decisionModel(env.DECISION_MODEL),
+            state: options.state as Experimental_DecisionState,
+            questions: options.questions,
+            maxRetries: options.maxRetries,
+            ...(options.abortSignal
+              ? { abortSignal: options.abortSignal }
+              : {}),
+          });
+          const durationMs = Date.now() - started;
+          const label = decisionLabel(result.answers);
+          const confidence = decisionConfidence(result.providerMetadata);
+          const decisionTags: MetricTags = { ...tags, decision: label };
+          metrics.timing("ai.decision.latency_ms", durationMs, decisionTags);
+          if (confidence !== undefined) {
+            metrics.gauge("ai.decision.confidence", confidence, decisionTags);
+          }
+          trace.getActiveSpan()?.setAttribute("ai.decision", label);
+          if (confidence !== undefined) {
+            trace
+              .getActiveSpan()
+              ?.setAttribute("ai.decision.confidence", confidence);
+          }
+          logger.info("ai.decide", {
+            model: modelId,
+            requestId: options.requestId,
+            durationMs,
+            decision: label,
+            confidence,
+          });
+          return result;
+        } catch (err) {
+          const error = err instanceof Error ? err : new Error(String(err));
+          logger.warn("ai.decide_error", {
+            model: modelId,
+            requestId: options.requestId,
+            durationMs: Date.now() - started,
+            error: { name: error.name, message: error.message },
+          });
+          metrics.increment("ai.decision.errors", 1, tags);
+          throw err;
+        }
+      },
+    );
+  }
+
   async streamText(options: StreamTextOptions): Promise<StreamTextResponse> {
     const modelId = options.model ?? env.AI_MODEL;
     const tags: MetricTags = { model: modelId };
@@ -170,10 +295,21 @@ class AiSdkGatewayClient implements AiGatewayClient {
 export function toUiMessageStreamResponse(
   result: StreamTextResponse,
   headers?: HeadersInit,
+  messageMetadata?: Record<string, unknown>,
 ): Response {
   return createUIMessageStreamResponse({
     ...(headers ? { headers } : {}),
-    stream: toUIMessageStream({ stream: result.stream }),
+    stream: toUIMessageStream({
+      stream: result.stream,
+      ...(messageMetadata
+        ? {
+            messageMetadata: ({ part }) =>
+              part.type === "start" || part.type === "finish"
+                ? messageMetadata
+                : undefined,
+          }
+        : {}),
+    }),
   });
 }
 

@@ -16,6 +16,7 @@ Web chatbot on Vercel. It answers questions about a spreadsheet in your workspac
 flowchart LR
   ui[Web UI] --> chatApi["/api/chat"]
   chatApi --> agent[ChatAgent]
+  agent --> jev[Jev decision]
   agent --> tools[tools]
   tools --> repos[repositories]
   repos --> neon[(Neon)]
@@ -23,6 +24,8 @@ flowchart LR
   workflow --> notifier[ChannelNotifier]
   notifier --> inbox[web inbox]
 ```
+
+Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. Low confidence asks a clarifying question. Unsupported requests get a plain refusal. Missing columns are named instead of queried. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
 
 ## Design choices
 
@@ -50,6 +53,8 @@ Every variable is listed in `.env.example`.
 
 - `APP_NAME`, `LOG_LEVEL` — service name and log level.
 - `AI_MODEL` — AI Gateway model id. Default `openai/gpt-5-mini`.
+- `DECISIONS_ENABLED` — Jev intent and answerability gate. Default on. `false` skips it.
+- `DECISION_MODEL` — decision model id. Default `typesafe-ai/jev`.
 - `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` — a non-empty API key wins; otherwise OIDC. On Vercel, OIDC is injected. Locally, `vercel env pull` writes the token.
 - `DATABASE_URL` — pooled Neon URL the app uses. `DATABASE_URL_UNPOOLED` — drizzle-kit migrations.
 - Workflow needs no extra variables. Vercel uses the platform world. `next dev` uses the local world.

@@ -33,6 +33,14 @@ const EnvSchema = z.object({
   AI_GATEWAY_API_KEY: optionalText,
   VERCEL_OIDC_TOKEN: optionalText,
 
+  // Jev on the AI Gateway. One decision call before each chat turn.
+  // Off, or a timeout/error, keeps the previous ungated chat behavior.
+  DECISION_MODEL: z.string().min(1).default("typesafe-ai/jev"),
+  DECISIONS_ENABLED: z.preprocess(
+    (value) => (value === undefined || value === "" ? true : value),
+    z.union([z.boolean(), z.stringbool()]),
+  ),
+
   // Neon Postgres. Pooled URL for the app. Direct URL for drizzle-kit
   // migrations. Both are injected by the Vercel Neon integration.
   DATABASE_URL: optionalText,
