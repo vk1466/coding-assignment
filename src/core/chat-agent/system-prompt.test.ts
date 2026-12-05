@@ -17,6 +17,41 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("2026-12-05T20:00:00.000Z");
     expect(prompt).toContain("scheduleMessage");
     expect(prompt).toContain("one-time");
+    expect(prompt).toContain("Request id: req-1");
+  });
+
+  it("states unsupported work, honesty, and cross-sheet queries", () => {
+    const prompt = buildSystemPrompt(
+      {
+        requestId: "req-honesty",
+        channel: "web",
+        workspaceId: "ws-1",
+        timeZone: "UTC",
+      },
+      new Date("2026-12-05T20:00:00.000Z"),
+    );
+
+    expect(prompt).toContain("cannot do that yet");
+    expect(prompt).toContain("recurring schedules");
+    expect(prompt).toContain("one-time message");
+    expect(prompt).toContain("Teams delivery");
+    expect(prompt).toContain("writing spreadsheet data");
+    expect(prompt).toContain("CSV");
+    expect(prompt).toContain("XLSX");
+    expect(prompt).toContain("keyword matching");
+    expect(prompt).toContain("Meaning-based search is not");
+    expect(prompt).toContain("internet or real-time data");
+    expect(prompt).toContain("outside this workspace's sheets");
+    expect(prompt).toContain("one short clarifying question");
+    expect(prompt).toContain("tomorrow morning");
+    expect(prompt).toContain('"best"');
+    expect(prompt).toContain("state that assumption in one line");
+    expect(prompt).toContain("returns no rows");
+    expect(prompt).toContain("first 200 rows");
+    expect(prompt).toContain("Never invent or estimate");
+    expect(prompt).toContain("try once more");
+    expect(prompt).toContain("Request id: req-honesty");
+    expect(prompt).toContain("JOIN or UNION");
   });
 
   it("tells a scheduled run not to schedule another message", () => {
