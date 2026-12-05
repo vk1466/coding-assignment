@@ -13,7 +13,12 @@ import {
 } from "@/lib/workspace/resolve-workspace";
 
 import { SpreadsheetUserError } from "./errors";
-import { SPREADSHEET_LIMITS } from "./limits";
+import {
+  contentLengthError,
+  fileTooLargeMessage,
+  SPREADSHEET_EXTENSION,
+  SPREADSHEET_LIMITS,
+} from "./limits";
 import { SAMPLE_SALES_CSV, SAMPLE_SALES_FILE_NAME } from "./sample-sales";
 import { getSpreadsheetService } from "./spreadsheet-factory";
 
@@ -22,7 +27,7 @@ const UploadNameSchema = z
   .trim()
   .min(1)
   .max(255)
-  .regex(/\.(csv|xlsx)$/i);
+  .regex(SPREADSHEET_EXTENSION);
 
 function requestId(): string {
   return getRequestContext()?.requestId ?? "unknown";
@@ -47,10 +52,16 @@ function userErrorResponse(error: unknown, id: string): Response | null {
   return null;
 }
 
+function rejectOversizedBody(request: Request): void {
+  const message = contentLengthError(request.headers.get("content-length"));
+  if (message) throw new SpreadsheetUserError(message, 400);
+}
+
 async function readUpload(request: Request): Promise<{
   fileName: string;
   bytes: Uint8Array;
 }> {
+  rejectOversizedBody(request);
   let form: FormData;
   try {
     form = await request.formData();
@@ -65,7 +76,7 @@ async function readUpload(request: Request): Promise<{
     throw new SpreadsheetUserError("The file is empty.", 400);
   }
   if (value.size > SPREADSHEET_LIMITS.maxBytes) {
-    throw new SpreadsheetUserError("File is larger than 10 MB.", 400);
+    throw new SpreadsheetUserError(fileTooLargeMessage(value.size), 400);
   }
   const name = value.name.split(/[/\\]/u).pop()?.trim() ?? "";
   if (!UploadNameSchema.safeParse(name).success) {
@@ -76,7 +87,7 @@ async function readUpload(request: Request): Promise<{
     throw new SpreadsheetUserError("The file is empty.", 400);
   }
   if (bytes.byteLength > SPREADSHEET_LIMITS.maxBytes) {
-    throw new SpreadsheetUserError("File is larger than 10 MB.", 400);
+    throw new SpreadsheetUserError(fileTooLargeMessage(bytes.byteLength), 400);
   }
   return { fileName: name, bytes };
 }

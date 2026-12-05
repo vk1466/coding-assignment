@@ -5,6 +5,8 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { uploadLimitHint } from "../limits";
+
 export function UploadDropzone({
   uploading,
   onFile,
@@ -42,7 +44,7 @@ export function UploadDropzone({
         <Upload />
         <span>Drop a CSV or Excel file</span>
         <span className="text-muted-foreground text-xs">
-          Up to 10 MB, 50,000 rows, and 100 columns per sheet.
+          {uploadLimitHint()}
         </span>
         <Button
           type="button"

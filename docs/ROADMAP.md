@@ -48,29 +48,23 @@ Draw a small chart when a query result is easier to see than a table.
 
 `querySheets` already returns columns and rows, capped at 200. The web message view (`chat-message.tsx`) renders a chart from that payload. No new query path and no new table. Teams would use the same payload.
 
-## 8. Prompt nudge for cross-sheet joins — S
-
-Questions that span two sheets should join them.
-
-`querySheets` already allows `JOIN` and `UNION` across the workspace's `sheet_data` tables. `assertReadOnlySheetQuery` checks every `FROM` and `JOIN` against that workspace. The change is a few lines in `SYSTEM_PROMPT` telling the model to join when `listSheets` shows more than one relevant sheet.
-
-## 9. Stronger read-only SQL guard — M
+## 8. Stronger read-only SQL guard — M
 
 Replace the hand-written word list that checks chat SQL.
 
 Swap `assertReadOnlySheetQuery` for a Postgres parser library, a dedicated read-only database role, or both. `SpreadsheetRepository.querySheets` stays the only caller. The read-only transaction, statement timeout, and 200-row cap stay.
 
-## 10. Live inbox, plus email and Teams delivery — M
+## 9. Live inbox, plus email and Teams delivery — M
 
 The bell updates when a message arrives, without a timer. Email is an extra way to deliver.
 
 `InboxBell` polls `GET /api/inbox` every 10 seconds. Replace that with server-sent events or a websocket from the scheduler feature. `delivered_messages` stays the store. Email is another `ChannelNotifier` in `createChannelRegistry`, same pattern as Teams (item 2). `DeliveryChannel` is `"web" | "teams"` today and would add `"email"`.
 
-## 11. Bigger files — L
+## 10. Bigger files — L
 
-Accept workbooks past the 10 MB and 50,000-row caps without blocking the upload request.
+Accept workbooks past the 4 MB request cap and the per-sheet row cap without blocking the upload request.
 
-`SPREADSHEET_LIMITS` and synchronous parsing run inside the upload request. Parsing moves to a background workflow step. The spreadsheet service still owns parse, and the repository still writes `sheet_data` tables. The UI shows the sheet as in progress until the step finishes. Row and byte caps rise after parsing leaves the request.
+The browser uploads the file directly to Blob. A background workflow step parses it. The spreadsheet service still owns parse, and the repository still writes `sheet_data` tables. The UI shows the sheet as in progress until the step finishes. `SPREADSHEET_LIMITS` stay on the request path until that ships; the byte and row caps rise once parsing leaves the request.
 
 ## Also
 

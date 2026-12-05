@@ -64,7 +64,7 @@ Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm d
 ## Limits
 
 - One-time schedules only, at most 30 days out. No repeating messages.
-- Uploads: 10 MB, 50,000 rows, and 100 columns per sheet. CSV and XLSX.
+- Uploads: CSV and XLSX. 4 MB per file, 50,000 rows and 50 columns per sheet, 10 files and 200,000 rows per workspace.
 - Queries return at most 200 rows.
 - Chat history is not stored.
 - No login, no Teams, no roles.

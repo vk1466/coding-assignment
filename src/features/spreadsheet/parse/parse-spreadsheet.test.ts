@@ -109,6 +109,6 @@ describe("parseSpreadsheet", () => {
         },
         { maxRowsPerSheet: 1, maxColumns: 100 },
       ),
-    ).toThrow(/more than 1 row/);
+    ).toThrow(/Sheet has 2 rows; max is 1/);
   });
 });

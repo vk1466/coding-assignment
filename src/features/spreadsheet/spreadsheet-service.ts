@@ -1,11 +1,44 @@
 import { type SpreadsheetRepository } from "./data/spreadsheet-repository";
+import { SpreadsheetUserError } from "./errors";
+import {
+  fileTooLargeMessage,
+  sheetColumnLimitMessage,
+  sheetRowLimitMessage,
+  SPREADSHEET_LIMITS,
+  workspaceFileLimitMessage,
+  workspaceRowLimitMessage,
+} from "./limits";
 import { parseSpreadsheet } from "./parse/parse-spreadsheet";
 import {
+  type ParsedSpreadsheet,
   type SheetCatalogEntry,
   type SheetPreview,
   type SheetQueryResult,
   type SpreadsheetSummary,
 } from "./types";
+
+function assertSheetShape(parsed: ParsedSpreadsheet): void {
+  for (const sheet of parsed.sheets) {
+    if (sheet.columns.length > SPREADSHEET_LIMITS.maxColumns) {
+      throw new SpreadsheetUserError(
+        sheetColumnLimitMessage(
+          sheet.columns.length,
+          SPREADSHEET_LIMITS.maxColumns,
+        ),
+        400,
+      );
+    }
+    if (sheet.rows.length > SPREADSHEET_LIMITS.maxRowsPerSheet) {
+      throw new SpreadsheetUserError(
+        sheetRowLimitMessage(
+          sheet.rows.length,
+          SPREADSHEET_LIMITS.maxRowsPerSheet,
+        ),
+        400,
+      );
+    }
+  }
+}
 
 export class SpreadsheetService {
   constructor(private readonly spreadsheets: SpreadsheetRepository) {}
@@ -15,10 +48,44 @@ export class SpreadsheetService {
     fileName: string;
     bytes: Uint8Array;
   }): Promise<SpreadsheetSummary> {
+    if (input.bytes.byteLength > SPREADSHEET_LIMITS.maxBytes) {
+      throw new SpreadsheetUserError(
+        fileTooLargeMessage(input.bytes.byteLength),
+        400,
+      );
+    }
+
+    const existing = await this.spreadsheets.listSpreadsheets(
+      input.workspaceId,
+    );
+    if (existing.length >= SPREADSHEET_LIMITS.maxFilesPerWorkspace) {
+      throw new SpreadsheetUserError(
+        workspaceFileLimitMessage(existing.length),
+        400,
+      );
+    }
+
     const parsed = parseSpreadsheet({
       fileName: input.fileName,
       bytes: input.bytes,
     });
+    assertSheetShape(parsed);
+
+    const existingRows = existing.reduce(
+      (sum, file) =>
+        sum +
+        file.sheets.reduce((sheetSum, sheet) => sheetSum + sheet.rowCount, 0),
+      0,
+    );
+    const incomingRows = parsed.sheets.reduce(
+      (sum, sheet) => sum + sheet.rows.length,
+      0,
+    );
+    const totalRows = existingRows + incomingRows;
+    if (totalRows > SPREADSHEET_LIMITS.maxTotalRowsPerWorkspace) {
+      throw new SpreadsheetUserError(workspaceRowLimitMessage(totalRows), 400);
+    }
+
     return this.spreadsheets.saveSpreadsheet({
       workspaceId: input.workspaceId,
       fileName: input.fileName,

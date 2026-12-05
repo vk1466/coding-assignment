@@ -1,7 +1,12 @@
 import * as XLSX from "xlsx";
 
 import { SpreadsheetUserError } from "../errors";
-import { SPREADSHEET_LIMITS, type SpreadsheetLimits } from "../limits";
+import {
+  sheetColumnLimitMessage,
+  sheetRowLimitMessage,
+  SPREADSHEET_LIMITS,
+  type SpreadsheetLimits,
+} from "../limits";
 import type { CellValue, ParsedSheet, ParsedSpreadsheet } from "../types";
 import { inferColumnType } from "./infer-column-type";
 import { sanitizeColumnNames } from "./sanitize-column-name";
@@ -49,7 +54,7 @@ function parseMatrix(
   if (width === 0) return null;
   if (width > limits.maxColumns) {
     throw new SpreadsheetUserError(
-      `A sheet has more than ${limits.maxColumns.toLocaleString("en-US")} columns.`,
+      sheetColumnLimitMessage(width, limits.maxColumns),
       400,
     );
   }
@@ -69,7 +74,7 @@ function parseMatrix(
     rows.push(row);
     if (rows.length > limits.maxRowsPerSheet) {
       throw new SpreadsheetUserError(
-        `A sheet has more than ${limits.maxRowsPerSheet.toLocaleString("en-US")} rows.`,
+        sheetRowLimitMessage(rows.length, limits.maxRowsPerSheet),
         400,
       );
     }

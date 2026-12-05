@@ -10,6 +10,7 @@ import {
 
 import { readApiError } from "@/lib/http/read-api-error";
 
+import { uploadFileError } from "../limits";
 import { type SpreadsheetSummary, SpreadsheetSummarySchema } from "../types";
 import { SheetPreviewDialog } from "./sheet-preview-dialog";
 import { SpreadsheetList } from "./spreadsheet-list";
@@ -44,6 +45,11 @@ export function SpreadsheetPanel({
 
   async function upload(file: File): Promise<void> {
     onDismissSampleError?.();
+    const rejected = uploadFileError(file);
+    if (rejected) {
+      setError(rejected);
+      return;
+    }
     setError(null);
     setUploading(true);
     try {
