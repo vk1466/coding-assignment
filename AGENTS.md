@@ -2,6 +2,10 @@
 
 Chatbot on Vercel (web + Microsoft Teams): answer questions about an uploaded spreadsheet and send scheduled messages. Keep it simple; do not over-engineer.
 
+## Scope
+
+This is a **coding assignment**, not a production system. Keep the **core production practices** that show how we would build this for real — strict types, Zod validation at external boundaries, typed error handling with request IDs, observability (structured logs + metrics + tracing), unit tests for core logic, and clean folder structure with inward dependencies. **Skip production-only extras** unless a task asks: complex retry policies/queues, multi-region, full auth/RBAC, exhaustive E2E test matrices, and heavy abstractions. When in doubt pick the simpler option and note the production upgrade path in the README.
+
 ## Stack (planned)
 
 - Next.js (App Router) on Vercel, TypeScript, Tailwind, shadcn/ui

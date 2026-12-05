@@ -1,5 +1,5 @@
 import { logger } from "./logger";
-import { metrics } from "./metrics";
+import { metrics, type MetricTags } from "./metrics";
 import { runWithRequestContext } from "./request-context";
 import { withSpan } from "./tracing";
 
@@ -28,6 +28,14 @@ function withRequestIdHeader(response: Response, requestId: string): Response {
     statusText: response.statusText,
     headers,
   });
+}
+
+function recordRequestMetrics(
+  tags: MetricTags & { route: string; method: string; status: number },
+  durationMs: number,
+): void {
+  metrics.increment("http.requests", 1, tags);
+  metrics.timing("http.request_duration_ms", durationMs, tags);
 }
 
 /**
@@ -61,16 +69,10 @@ export function withObservability(
               status,
               durationMs,
             });
-            metrics.increment("http.requests", 1, {
-              route: routeName,
-              method,
-              status,
-            });
-            metrics.timing("http.request_duration_ms", durationMs, {
-              route: routeName,
-              method,
-              status,
-            });
+            recordRequestMetrics(
+              { route: routeName, method, status },
+              durationMs,
+            );
             return withRequestIdHeader(response, requestId);
           } catch (err) {
             const durationMs = Date.now() - started;
@@ -86,16 +88,10 @@ export function withObservability(
               route: routeName,
               method,
             });
-            metrics.increment("http.requests", 1, {
-              route: routeName,
-              method,
-              status: 500,
-            });
-            metrics.timing("http.request_duration_ms", durationMs, {
-              route: routeName,
-              method,
-              status: 500,
-            });
+            recordRequestMetrics(
+              { route: routeName, method, status: 500 },
+              durationMs,
+            );
             return withRequestIdHeader(
               Response.json(
                 { error: "Internal error", requestId },
