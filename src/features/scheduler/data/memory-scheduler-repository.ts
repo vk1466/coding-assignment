@@ -51,7 +51,15 @@ export class MemorySchedulerRepository
         message.workspaceId === workspaceId &&
         (message.status === "scheduled" || message.status === "failed"),
     );
-    return Promise.resolve(rows.slice(0, SCHEDULER_LIMITS.upcomingLimit));
+    const scheduled = rows
+      .filter((message) => message.status === "scheduled")
+      .sort((left, right) => left.runAt.localeCompare(right.runAt));
+    const failed = rows
+      .filter((message) => message.status === "failed")
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    return Promise.resolve(
+      [...scheduled, ...failed].slice(0, SCHEDULER_LIMITS.upcomingLimit),
+    );
   }
 
   cancel(workspaceId: string, id: string): Promise<boolean> {
@@ -70,6 +78,32 @@ export class MemorySchedulerRepository
     if (message?.status !== "scheduled") return Promise.resolve(false);
     message.status = "failed";
     message.error = error.slice(0, 500);
+    return Promise.resolve(true);
+  }
+
+  failWithNotice(input: {
+    workspaceId: string;
+    messageId: string;
+    error: string;
+    notice: string;
+  }): Promise<boolean> {
+    const message = this.scheduled.find(
+      (item) =>
+        item.id === input.messageId && item.workspaceId === input.workspaceId,
+    );
+    if (message?.status !== "scheduled") return Promise.resolve(false);
+    const error = input.error.replace(/\s+/g, " ").trim().slice(0, 500);
+    const notice = input.notice.replace(/\s+/g, " ").trim().slice(0, 2_000);
+    message.status = "failed";
+    message.error = error || "Could not send.";
+    this.delivered.push({
+      id: nanoid(),
+      workspaceId: input.workspaceId,
+      scheduledMessageId: input.messageId,
+      body: notice || message.error,
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
     return Promise.resolve(true);
   }
 

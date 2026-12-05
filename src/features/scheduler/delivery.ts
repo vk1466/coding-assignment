@@ -2,10 +2,14 @@ import { logger, metrics } from "@/lib/observability";
 
 import type { ChannelRegistry } from "./channel-notifier";
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
+import {
+  deliveryFailureNotice,
+  MISSING_CHANNEL_REASON,
+  promptFailureNotice,
+  scheduleFailureReason,
+} from "./failure-notice";
 import type { ScheduledPromptRunner } from "./run-scheduled-prompt";
 import type { ScheduledMessage } from "./types";
-
-const FAILED_PROMPT = "The scheduled question could not be answered.";
 
 export interface DeliveryDeps {
   messages: ScheduledMessageRepository;
@@ -26,9 +30,38 @@ async function renderBody(
   });
 }
 
+async function recordFailure(
+  message: ScheduledMessage,
+  deps: DeliveryDeps,
+  reason: string,
+  notice: string,
+): Promise<void> {
+  const recorded = await deps.messages.failWithNotice({
+    workspaceId: message.workspaceId,
+    messageId: message.id,
+    error: reason,
+    notice,
+  });
+  if (!recorded) {
+    logger.info("scheduler.deliver.fail_skipped", {
+      messageId: message.id,
+      workspaceId: message.workspaceId,
+    });
+    return;
+  }
+  metrics.increment("scheduler.failed", 1, { channel: message.channel });
+  logger.info("scheduler.deliver.failed", {
+    messageId: message.id,
+    workspaceId: message.workspaceId,
+    channel: message.channel,
+    kind: message.kind,
+  });
+}
+
 /**
  * Called when a durable sleep ends. Leaves canceled and already-sent jobs
- * alone. Prompt failures are stored on the row and are not delivered.
+ * alone. A failed prompt or delivery is marked failed and a short note is
+ * written to the workspace inbox.
  */
 export async function deliverDueScheduledMessageWith(
   messageId: string,
@@ -47,17 +80,12 @@ export async function deliverDueScheduledMessageWith(
 
   const notifier = deps.notifiers.forChannel(message.channel);
   if (!notifier) {
-    await deps.messages.markFailed(
-      workspaceId,
-      messageId,
-      "This channel cannot deliver messages yet.",
+    await recordFailure(
+      message,
+      deps,
+      MISSING_CHANNEL_REASON,
+      deliveryFailureNotice(MISSING_CHANNEL_REASON),
     );
-    metrics.increment("scheduler.failed", 1, { channel: message.channel });
-    logger.info("scheduler.deliver.no_channel", {
-      messageId,
-      workspaceId,
-      channel: message.channel,
-    });
     return;
   }
 
@@ -65,15 +93,15 @@ export async function deliverDueScheduledMessageWith(
   try {
     body = await renderBody(message, deps.prompts);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : FAILED_PROMPT;
+    const detail = error instanceof Error ? error.message : "unknown";
     logger.error("scheduler.prompt.failed", {
       messageId,
       workspaceId,
       requestId: `schedule:${messageId}`,
       error: { message: detail },
     });
-    await deps.messages.markFailed(workspaceId, messageId, FAILED_PROMPT);
-    metrics.increment("scheduler.failed", 1, { channel: message.channel });
+    const reason = scheduleFailureReason(error);
+    await recordFailure(message, deps, reason, promptFailureNotice(reason));
     return;
   }
 
@@ -87,7 +115,21 @@ export async function deliverDueScheduledMessageWith(
     return;
   }
 
-  await notifier.deliver(fresh, body);
+  try {
+    await notifier.deliver(fresh, body);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown";
+    logger.error("scheduler.deliver.error", {
+      messageId,
+      workspaceId,
+      requestId: `schedule:${messageId}`,
+      error: { message: detail },
+    });
+    const reason = scheduleFailureReason(error);
+    await recordFailure(fresh, deps, reason, deliveryFailureNotice(reason));
+    return;
+  }
+
   logger.info("scheduler.deliver.done", {
     messageId,
     workspaceId,

@@ -49,6 +49,7 @@ function tools(timeZone: string | undefined, scheduler: MessageScheduler) {
       listOpen: () => Promise.resolve([]),
       cancel: () => Promise.resolve(false),
       markFailed: () => Promise.resolve(false),
+      failWithNotice: () => Promise.resolve(false),
       completeDelivery: () => Promise.resolve(false),
     },
     now: NOW,

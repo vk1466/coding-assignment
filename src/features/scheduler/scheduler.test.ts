@@ -48,6 +48,14 @@ describe("scheduled message repository", () => {
     expect(await repo.cancel("ws-1", saved.id)).toBe(false);
     expect(await repo.markFailed("ws-1", saved.id, "nope")).toBe(false);
     expect(
+      await repo.failWithNotice({
+        workspaceId: "ws-1",
+        messageId: saved.id,
+        error: "late",
+        notice: "late",
+      }),
+    ).toBe(false);
+    expect(
       await repo.completeDelivery({
         workspaceId: "ws-1",
         messageId: saved.id,
@@ -80,6 +88,34 @@ describe("scheduled message repository", () => {
     expect(repo.delivered).toHaveLength(1);
     expect(repo.delivered[0]?.body).toBe("check the report");
     expect((await repo.findInWorkspace("ws-1", saved.id))?.status).toBe("sent");
+  });
+
+  it("writes one inbox note when a job fails and ignores a second attempt", async () => {
+    const repo = new MemorySchedulerRepository();
+    const saved = await repo.insert(job(new Date("2026-12-05T20:02:00.000Z")));
+    const notice =
+      "Your scheduled question failed. No spreadsheet is uploaded in this workspace.";
+    expect(
+      await repo.failWithNotice({
+        workspaceId: "ws-1",
+        messageId: saved.id,
+        error: "No spreadsheet is uploaded in this workspace.",
+        notice,
+      }),
+    ).toBe(true);
+    expect(
+      await repo.failWithNotice({
+        workspaceId: "ws-1",
+        messageId: saved.id,
+        error: "No spreadsheet is uploaded in this workspace.",
+        notice,
+      }),
+    ).toBe(false);
+    expect(repo.delivered).toHaveLength(1);
+    expect(repo.delivered[0]?.body).toBe(notice);
+    expect((await repo.findInWorkspace("ws-1", saved.id))?.status).toBe(
+      "failed",
+    );
   });
 });
 
@@ -241,8 +277,68 @@ describe("delivery", () => {
     expect((await repo.findInWorkspace("ws-1", prompt.id))?.status).toBe(
       "failed",
     );
+    expect((await repo.findInWorkspace("ws-1", prompt.id))?.error).toBe(
+      "model down",
+    );
     expect((await repo.findInWorkspace("ws-1", teams.id))?.error).toMatch(
       /cannot deliver/,
     );
+    expect(repo.delivered.map((row) => row.body)).toEqual([
+      "Your scheduled question failed. model down",
+      "Your scheduled message could not be delivered. This channel cannot deliver messages yet.",
+    ]);
+  });
+
+  it("writes an inbox note when delivery throws and hides the stack", async () => {
+    const repo = new MemorySchedulerRepository();
+    const saved = await repo.insert(job(new Date("2026-12-05T20:02:00.000Z")));
+    const queryError = new Error(
+      "No spreadsheet is uploaded in this workspace.",
+    );
+    queryError.name = "SheetQueryError";
+    const prompt = await repo.insert({
+      ...job(new Date("2026-12-05T20:05:00.000Z")),
+      kind: "prompt",
+      content: "total sales by region",
+    });
+
+    await deliverDueScheduledMessageWith(saved.id, saved.workspaceId, {
+      messages: repo,
+      prompts: { run: () => Promise.reject(new Error("not used")) },
+      notifiers: {
+        forChannel: () => ({
+          deliver: () =>
+            Promise.reject(
+              new Error(
+                "connect ECONNRESET\n    at Socket.read (node:internal/stream)",
+              ),
+            ),
+        }),
+      },
+    });
+    await deliverDueScheduledMessageWith(prompt.id, prompt.workspaceId, {
+      messages: repo,
+      prompts: { run: () => Promise.reject(queryError) },
+      notifiers: {
+        forChannel: () => ({
+          deliver: () => Promise.reject(new Error("should not send")),
+        }),
+      },
+    });
+
+    expect((await repo.findInWorkspace("ws-1", saved.id))?.status).toBe(
+      "failed",
+    );
+    expect((await repo.findInWorkspace("ws-1", saved.id))?.error).toBe(
+      "Something went wrong while sending it.",
+    );
+    expect((await repo.findInWorkspace("ws-1", prompt.id))?.error).toBe(
+      "No spreadsheet is uploaded in this workspace.",
+    );
+    expect(repo.delivered.map((row) => row.body)).toEqual([
+      "Your scheduled message could not be delivered. Something went wrong while sending it.",
+      "Your scheduled question failed. No spreadsheet is uploaded in this workspace.",
+    ]);
+    expect(repo.delivered[0]?.body).not.toMatch(/ECONNRESET|node:internal/);
   });
 });

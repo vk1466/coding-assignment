@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 
@@ -78,6 +78,16 @@ export interface ScheduledMessageRepository {
   cancel(workspaceId: string, id: string): Promise<boolean>;
   markFailed(workspaceId: string, id: string, error: string): Promise<boolean>;
   /**
+   * Marks a scheduled row failed and writes one inbox note.
+   * Returns false when the row is missing or no longer scheduled.
+   */
+  failWithNotice(input: {
+    workspaceId: string;
+    messageId: string;
+    error: string;
+    notice: string;
+  }): Promise<boolean>;
+  /**
    * Marks the job sent and writes the inbox row in one transaction.
    * A canceled or already-sent job returns false and writes nothing.
    */
@@ -127,18 +137,35 @@ export class DrizzleScheduledMessageRepository implements ScheduledMessageReposi
   }
 
   async listOpen(workspaceId: string): Promise<ScheduledMessage[]> {
-    const rows = await getDb()
-      .select()
-      .from(scheduledMessages)
-      .where(
-        and(
-          eq(scheduledMessages.workspaceId, workspaceId),
-          inArray(scheduledMessages.status, ["scheduled", "failed"]),
-        ),
-      )
-      .orderBy(desc(scheduledMessages.createdAt))
-      .limit(SCHEDULER_LIMITS.upcomingLimit);
-    return rows.map((row) => toMessage(row));
+    const db = getDb();
+    const limit = SCHEDULER_LIMITS.upcomingLimit;
+    const [scheduled, failed] = await Promise.all([
+      db
+        .select()
+        .from(scheduledMessages)
+        .where(
+          and(
+            eq(scheduledMessages.workspaceId, workspaceId),
+            eq(scheduledMessages.status, "scheduled"),
+          ),
+        )
+        .orderBy(asc(scheduledMessages.runAt))
+        .limit(limit),
+      db
+        .select()
+        .from(scheduledMessages)
+        .where(
+          and(
+            eq(scheduledMessages.workspaceId, workspaceId),
+            eq(scheduledMessages.status, "failed"),
+          ),
+        )
+        .orderBy(desc(scheduledMessages.createdAt))
+        .limit(limit),
+    ]);
+    return [...scheduled, ...failed]
+      .slice(0, limit)
+      .map((row) => toMessage(row));
   }
 
   async cancel(workspaceId: string, id: string): Promise<boolean> {
@@ -173,6 +200,43 @@ export class DrizzleScheduledMessageRepository implements ScheduledMessageReposi
       )
       .returning({ id: scheduledMessages.id });
     return rows.length > 0;
+  }
+
+  async failWithNotice(input: {
+    workspaceId: string;
+    messageId: string;
+    error: string;
+    notice: string;
+  }): Promise<boolean> {
+    const now = new Date();
+    const error = input.error.replace(/\s+/g, " ").trim().slice(0, 500);
+    const notice = input.notice.replace(/\s+/g, " ").trim().slice(0, 2_000);
+    return await getDb().transaction(async (tx) => {
+      const updated = await tx
+        .update(scheduledMessages)
+        .set({
+          status: "failed",
+          error: error || "Could not send.",
+        })
+        .where(
+          and(
+            eq(scheduledMessages.id, input.messageId),
+            eq(scheduledMessages.workspaceId, input.workspaceId),
+            eq(scheduledMessages.status, "scheduled"),
+          ),
+        )
+        .returning({ id: scheduledMessages.id });
+      if (!updated[0]) return false;
+      await tx.insert(deliveredMessages).values({
+        id: nanoid(),
+        workspaceId: input.workspaceId,
+        scheduledMessageId: input.messageId,
+        body: notice || error || "Could not send.",
+        createdAt: now,
+        readAt: null,
+      });
+      return true;
+    });
   }
 
   async completeDelivery(input: {
