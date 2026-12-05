@@ -1,8 +1,18 @@
 import type { ToolSet } from "@/lib/clients/ai-gateway";
 
-/**
- * Tool registry for the chat agent. Empty for now — spreadsheet-query and
- * scheduler tools will land in later phases and register themselves here so
- * no other call-site needs to change.
- */
-export const chatAgentTools: ToolSet = {};
+import type { ChatContext, ChatToolFactory } from "../chat-agent";
+
+const factories: ChatToolFactory[] = [];
+
+/** Features register a factory. Tools are built per request with ChatContext. */
+export function registerChatToolFactory(factory: ChatToolFactory): void {
+  if (!factories.includes(factory)) factories.push(factory);
+}
+
+export function createRegisteredChatTools(context: ChatContext): ToolSet {
+  const tools: ToolSet = {};
+  for (const factory of factories) {
+    Object.assign(tools, factory(context));
+  }
+  return tools;
+}

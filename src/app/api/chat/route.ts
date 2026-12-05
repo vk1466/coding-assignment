@@ -1,7 +1,15 @@
 import { getChatAgent } from "@/core/chat-agent";
+import { WorkspaceAccessError } from "@/core/workspace";
 import { parseChatRequestBody } from "@/features/chat";
+import { registerSpreadsheetChatTools } from "@/features/spreadsheet";
 import { toUiMessageStreamResponse } from "@/lib/clients/ai-gateway";
 import { getRequestContext, withObservability } from "@/lib/observability";
+import {
+  applyWorkspaceCookie,
+  resolveMutableWorkspace,
+} from "@/lib/workspace/resolve-workspace";
+
+registerSpreadsheetChatTools();
 
 export const maxDuration = 60;
 
@@ -30,11 +38,30 @@ export const POST = withObservability("chat", async (request) => {
     );
   }
 
+  let workspaceId: string;
+  let cookieId: string | null;
+  try {
+    const resolved = await resolveMutableWorkspace(request);
+    workspaceId = resolved.workspace.id;
+    cookieId = resolved.cookieId;
+  } catch (error) {
+    if (error instanceof WorkspaceAccessError) {
+      return Response.json(
+        { error: error.message, requestId },
+        { status: error.status },
+      );
+    }
+    throw error;
+  }
+
   const result = await getChatAgent().respond({
     messages: parsed.messages,
-    context: { requestId, channel: "web" },
+    context: { requestId, channel: "web", workspaceId },
     abortSignal: request.signal,
   });
 
-  return toUiMessageStreamResponse(result, { "x-request-id": requestId });
+  return applyWorkspaceCookie(
+    toUiMessageStreamResponse(result, { "x-request-id": requestId }),
+    cookieId,
+  );
 });

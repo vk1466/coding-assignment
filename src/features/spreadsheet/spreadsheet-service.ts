@@ -1,6 +1,11 @@
 import { type SpreadsheetRepository } from "./data/spreadsheet-repository";
 import { parseSpreadsheet } from "./parse/parse-spreadsheet";
-import { type SheetPreview, type SpreadsheetSummary } from "./types";
+import {
+  type SheetCatalogEntry,
+  type SheetPreview,
+  type SheetQueryResult,
+  type SpreadsheetSummary,
+} from "./types";
 
 export class SpreadsheetService {
   constructor(private readonly spreadsheets: SpreadsheetRepository) {}
@@ -23,6 +28,17 @@ export class SpreadsheetService {
 
   listSpreadsheets(workspaceId: string): Promise<SpreadsheetSummary[]> {
     return this.spreadsheets.listSpreadsheets(workspaceId);
+  }
+
+  listSheetCatalog(workspaceId: string): Promise<SheetCatalogEntry[]> {
+    return this.spreadsheets.listSheetCatalog(workspaceId);
+  }
+
+  querySheets(
+    workspaceId: string,
+    statement: string,
+  ): Promise<SheetQueryResult> {
+    return this.spreadsheets.querySheets(workspaceId, statement);
   }
 
   getSheetPreview(

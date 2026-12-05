@@ -43,6 +43,24 @@ export interface SpreadsheetSummary {
   sheets: SpreadsheetSheetSummary[];
 }
 
+export interface SheetCatalogEntry {
+  spreadsheetId: string;
+  fileName: string;
+  sheetId: string;
+  sheetName: string;
+  tableName: string;
+  rowCount: number;
+  columns: { name: string; sqlName: string; type: ColumnType }[];
+}
+
+export interface SheetQueryResult {
+  columns: { name: string }[];
+  rows: (string | number | boolean | null)[][];
+  sql: string;
+  truncated: boolean;
+  sheets: { fileName: string; sheetName: string }[];
+}
+
 export interface SheetPreview {
   sheetId: string;
   sheetName: string;

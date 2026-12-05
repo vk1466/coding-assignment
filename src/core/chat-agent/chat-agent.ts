@@ -11,6 +11,7 @@ export type ChatChannel = "web" | "teams";
 export interface ChatContext {
   requestId: string;
   channel: ChatChannel;
+  workspaceId: string;
   userId?: string;
 }
 
@@ -30,14 +31,17 @@ export interface ChatAgent {
   respond(request: ChatRequest): Promise<StreamTextResponse>;
 }
 
+export type ChatToolFactory = (context: ChatContext) => ToolSet;
+
 export interface ChatAgentConfig {
   aiClient: AiGatewayClient;
   systemPrompt: string;
-  tools?: ToolSet;
+  /** Built per request so tools can close over workspaceId. */
+  createTools?: ChatToolFactory;
 }
 
 export function createChatAgent(config: ChatAgentConfig): ChatAgent {
-  const { aiClient, systemPrompt, tools } = config;
+  const { aiClient, systemPrompt, createTools } = config;
 
   return {
     respond({ messages, context, abortSignal }) {
@@ -45,7 +49,7 @@ export function createChatAgent(config: ChatAgentConfig): ChatAgent {
         messages,
         instructions: systemPrompt,
         requestId: context.requestId,
-        tools,
+        tools: createTools?.(context),
         ...(abortSignal ? { abortSignal } : {}),
       });
     },

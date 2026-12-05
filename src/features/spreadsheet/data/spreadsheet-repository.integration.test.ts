@@ -59,6 +59,31 @@ describe.skipIf(!hasDatabase)("SpreadsheetService", () => {
     expect(preview.rows[0]?.[1]).toBe("North");
     expect(preview.columns.map((column) => column.name)).toContain("Order ID");
 
+    const catalog = await spreadsheets.listSheetCatalog(workspaceId);
+    const table = catalog[0]?.tableName;
+    if (!table) throw new Error("missing sheet table");
+    const totals = await spreadsheets.querySheets(
+      workspaceId,
+      `select sum(amount) as total from sheet_data.${table}`,
+    );
+    expect(totals.truncated).toBe(false);
+    expect(totals.sheets[0]?.sheetName).toBe("sales");
+    expect(Number(totals.rows[0]?.[0])).toBeCloseTo(167.75);
+    const north = await spreadsheets.querySheets(
+      workspaceId,
+      `select region from sheet_data.${table} where region = 'North' order by order_id`,
+    );
+    expect(north.rows.map((row) => row[0])).toEqual(["North", "North"]);
+    await expect(
+      spreadsheets.querySheets(workspaceId, `delete from sheet_data.${table}`),
+    ).rejects.toThrow(/read-only/i);
+    await expect(
+      spreadsheets.querySheets(
+        workspaceId,
+        "select * from information_schema.tables",
+      ),
+    ).rejects.toThrow(/sheet_data/i);
+
     await spreadsheets.deleteSpreadsheet(workspaceId, saved.id);
     await expect(spreadsheets.listSpreadsheets(workspaceId)).resolves.toEqual(
       [],

@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import { type SpreadsheetRepository } from "./data/spreadsheet-repository";
 import { SpreadsheetUserError } from "./errors";
 import { SpreadsheetService } from "./spreadsheet-service";
-import { type SheetPreview, type SpreadsheetSummary } from "./types";
+import {
+  type SheetCatalogEntry,
+  type SheetPreview,
+  type SheetQueryResult,
+  type SpreadsheetSummary,
+} from "./types";
 
 class MemorySpreadsheetRepository implements SpreadsheetRepository {
   private readonly rows: {
@@ -31,6 +36,14 @@ class MemorySpreadsheetRepository implements SpreadsheetRepository {
     };
     this.rows.push({ workspaceId: input.workspaceId, summary });
     return Promise.resolve(summary);
+  }
+
+  listSheetCatalog(): Promise<SheetCatalogEntry[]> {
+    return Promise.resolve([]);
+  }
+
+  querySheets(): Promise<SheetQueryResult> {
+    return Promise.reject(new Error("not used"));
   }
 
   listSpreadsheets(workspaceId: string): Promise<SpreadsheetSummary[]> {

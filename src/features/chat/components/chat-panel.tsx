@@ -64,8 +64,7 @@ export function ChatPanel({ appName }: { appName: string }) {
         {messages.length === 0 ? (
           <div className="m-auto flex w-full max-w-lg flex-col items-center gap-4 text-center">
             <p className="text-muted-foreground text-sm">
-              Start a conversation. Upload a spreadsheet in the side panel.
-              Asking questions about it arrives in a later step.
+              Upload a spreadsheet in the side panel, then ask about the data.
             </p>
             <div className="flex w-full flex-col gap-2">
               {EXAMPLE_PROMPTS.map((prompt) => (

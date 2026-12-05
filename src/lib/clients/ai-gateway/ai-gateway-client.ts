@@ -4,6 +4,8 @@ import {
   gateway,
   type LanguageModelUsage,
   type ModelMessage,
+  stepCountIs,
+  type StopCondition,
   streamText,
   type ToolSet,
   toUIMessageStream,
@@ -60,6 +62,10 @@ function activeTools(tools: ToolSet | undefined): ToolSet | undefined {
   if (!tools || Object.keys(tools).length === 0) return undefined;
   return tools;
 }
+
+/** listSheets, query, one retry, then the answer, with a little room. */
+const TOOL_LOOP_STEPS = 8;
+const toolLoopStop: StopCondition<ToolSet> = stepCountIs(TOOL_LOOP_STEPS);
 
 function recordTokenUsage(
   usage: LanguageModelUsage | undefined,
@@ -122,7 +128,7 @@ class AiSdkGatewayClient implements AiGatewayClient {
             model: gateway(modelId),
             instructions: options.instructions,
             messages: modelMessages,
-            ...(tools ? { tools } : {}),
+            ...(tools ? { tools, stopWhen: toolLoopStop } : {}),
             ...(options.abortSignal
               ? { abortSignal: options.abortSignal }
               : {}),

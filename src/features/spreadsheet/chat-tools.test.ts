@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+
+import { createSpreadsheetChatTools } from "./chat-tools";
+import { assertReadOnlySheetQuery } from "./data/sheet-query-guard";
+import { type SpreadsheetRepository } from "./data/spreadsheet-repository";
+import { SheetQueryError } from "./errors";
+import { SpreadsheetService } from "./spreadsheet-service";
+import {
+  type SheetCatalogEntry,
+  type SheetPreview,
+  type SheetQueryResult,
+  type SpreadsheetSummary,
+} from "./types";
+
+const TABLE = "s_abcdefghijklmnop";
+
+const salesSheet: SheetCatalogEntry = {
+  spreadsheetId: "file-1",
+  fileName: "sales.csv",
+  sheetId: "sheet-1",
+  sheetName: "sales",
+  tableName: TABLE,
+  rowCount: 4,
+  columns: [
+    { name: "Region", sqlName: "region", type: "text" },
+    { name: "Amount", sqlName: "amount", type: "numeric" },
+  ],
+};
+
+class FakeSpreadsheetRepository implements SpreadsheetRepository {
+  saveSpreadsheet(): Promise<SpreadsheetSummary> {
+    return Promise.reject(new Error("not used"));
+  }
+
+  listSpreadsheets(): Promise<SpreadsheetSummary[]> {
+    return Promise.resolve([]);
+  }
+
+  getSheetPreview(): Promise<SheetPreview> {
+    return Promise.reject(new Error("not used"));
+  }
+
+  deleteSpreadsheet(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  listSheetCatalog(workspaceId: string): Promise<SheetCatalogEntry[]> {
+    return Promise.resolve(workspaceId === "workspace-a" ? [salesSheet] : []);
+  }
+
+  async querySheets(
+    workspaceId: string,
+    statement: string,
+  ): Promise<SheetQueryResult> {
+    const catalog = await this.listSheetCatalog(workspaceId);
+    if (catalog.length === 0) {
+      throw new SheetQueryError(
+        "No spreadsheet is uploaded in this workspace.",
+      );
+    }
+    const checked = assertReadOnlySheetQuery(
+      statement,
+      new Set(catalog.map((entry) => entry.tableName)),
+    );
+    return {
+      columns: [{ name: "total" }],
+      rows: [[167.75]],
+      sql: checked.sql,
+      truncated: false,
+      sheets: catalog
+        .filter((entry) => checked.tableNames.includes(entry.tableName))
+        .map((entry) => ({
+          fileName: entry.fileName,
+          sheetName: entry.sheetName,
+        })),
+    };
+  }
+}
+
+const options = {
+  toolCallId: "call-1",
+  messages: [],
+  context: undefined,
+} as never;
+
+function toolsFor(workspaceId: string) {
+  return createSpreadsheetChatTools({
+    workspaceId,
+    spreadsheets: new SpreadsheetService(new FakeSpreadsheetRepository()),
+  });
+}
+
+describe("spreadsheet chat tools", () => {
+  it("lists sheets for the request workspace only", async () => {
+    const listed = await toolsFor("workspace-a").listSheets.execute(
+      {},
+      options,
+    );
+    expect(listed).toMatchObject({
+      spreadsheets: [
+        {
+          fileName: "sales.csv",
+          sheets: [
+            {
+              sheetName: "sales",
+              qualifiedTable: `sheet_data.${TABLE}`,
+              columns: [
+                { name: "Region", sqlName: "region", type: "text" },
+                { name: "Amount", sqlName: "amount", type: "numeric" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const empty = await toolsFor("workspace-b").listSheets.execute({}, options);
+    expect(empty).toEqual({ spreadsheets: [] });
+  });
+
+  it("returns query rows from the fake repository", async () => {
+    const result = await toolsFor("workspace-a").querySheets.execute(
+      { sql: `select sum(amount) as total from sheet_data.${TABLE}` },
+      options,
+    );
+    expect(result).toMatchObject({
+      columns: [{ name: "total" }],
+      rows: [[167.75]],
+      truncated: false,
+      sheets: [{ sheetName: "sales" }],
+    });
+  });
+
+  it("returns a tool error the model can retry", async () => {
+    const query = toolsFor("workspace-a").querySheets;
+    await expect(
+      query.execute({ sql: `delete from sheet_data.${TABLE}` }, options),
+    ).rejects.toThrow(/read-only/i);
+    await expect(
+      query.execute(
+        { sql: "select * from information_schema.tables" },
+        options,
+      ),
+    ).rejects.toThrow(/sheet_data/i);
+    await expect(
+      query.execute(
+        { sql: "select * from sheet_data.s_zzzzzzzzzzzzzzzz" },
+        options,
+      ),
+    ).rejects.toThrow(/not in this workspace/i);
+  });
+});

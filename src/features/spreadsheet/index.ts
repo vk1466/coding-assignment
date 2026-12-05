@@ -7,3 +7,4 @@ export {
   previewSheetResponse,
   uploadSpreadsheetResponse,
 } from "./http";
+export { registerSpreadsheetChatTools } from "./register-chat-tools";

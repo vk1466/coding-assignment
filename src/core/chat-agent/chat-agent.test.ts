@@ -8,7 +8,6 @@ import type {
 
 import { createChatAgent } from "./chat-agent";
 import { SYSTEM_PROMPT } from "./system-prompt";
-import { chatAgentTools } from "./tools";
 
 function makeMockClient(): {
   client: AiGatewayClient;
@@ -21,26 +20,31 @@ function makeMockClient(): {
 }
 
 describe("ChatAgent", () => {
-  it("passes messages, system prompt, tools, and requestId through to the AI client", async () => {
+  it("builds tools for the request workspace and passes them to the AI client", async () => {
     const { client, streamText } = makeMockClient();
+    const tools = {};
+    const createTools = vi.fn(() => tools);
     const agent = createChatAgent({
       aiClient: client,
       systemPrompt: SYSTEM_PROMPT,
-      tools: chatAgentTools,
+      createTools,
     });
 
     const messages: ModelMessage[] = [{ role: "user", content: "hello" }];
-    await agent.respond({
-      messages,
-      context: { requestId: "req-1", channel: "web" },
-    });
+    const context = {
+      requestId: "req-1",
+      channel: "web" as const,
+      workspaceId: "ws-1",
+    };
+    await agent.respond({ messages, context });
 
+    expect(createTools).toHaveBeenCalledWith(context);
     expect(streamText).toHaveBeenCalledTimes(1);
     expect(streamText).toHaveBeenCalledWith({
       messages,
       instructions: SYSTEM_PROMPT,
       requestId: "req-1",
-      tools: chatAgentTools,
+      tools,
     });
   });
 
@@ -49,12 +53,17 @@ describe("ChatAgent", () => {
     const agent = createChatAgent({
       aiClient: client,
       systemPrompt: "custom",
-      tools: {},
+      createTools: () => ({}),
     });
 
     await agent.respond({
       messages: [{ role: "user", content: "hi" }],
-      context: { requestId: "req-2", channel: "teams", userId: "u-1" },
+      context: {
+        requestId: "req-2",
+        channel: "teams",
+        workspaceId: "ws-2",
+        userId: "u-1",
+      },
     });
 
     const call = streamText.mock.calls[0]?.[0] as {
@@ -75,7 +84,7 @@ describe("ChatAgent", () => {
 
     await agent.respond({
       messages: [{ role: "user", content: "stop me" }],
-      context: { requestId: "req-3", channel: "web" },
+      context: { requestId: "req-3", channel: "web", workspaceId: "ws-3" },
       abortSignal,
     });
 
