@@ -39,6 +39,9 @@ yarn-error.log*
 # Vercel
 .vercel
 
+# Cursor (machine-local MCP paths); commit .cursor/rules/ only
+.cursor/mcp.json
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

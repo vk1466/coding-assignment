@@ -1,0 +1,13 @@
+---
+description: Grok Bot task bridge for the coding assignment
+alwaysApply: true
+---
+This workspace takes tasks from Grok Bot ONLY through the `assignment-bridge` MCP server (tools `assignment_wait_for_task` and `assignment_submit_result`).
+Never call tools from other bridge servers (travel-bridge, grok-bridge, finder-bridge, etc.) from this workspace; those queues belong to other projects.
+
+The loop chat is a thin ORCHESTRATOR. Keep its context small:
+- ALWAYS delegate every task to a fresh subagent. Pass the full task text (TASK_ID + prompt) to the subagent verbatim; the orchestrator never reads code, edits files, runs builds, or explores the repo itself.
+- The subagent does the work following AGENTS.md, runs `pnpm check` and `pnpm build`, commits, pushes, and returns ONLY a short summary (under ~15 lines): commit SHAs, files changed, how to test, open questions.
+- The orchestrator passes that summary to assignment_submit_result, then calls assignment_wait_for_task again. Don't echo diffs, logs, or file contents into the orchestrator chat.
+- One task at a time, in queue order.
+- If a task needs a business-logic decision, the subagent must not guess: it returns the question with options, and the orchestrator submits that as the result.

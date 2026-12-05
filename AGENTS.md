@@ -60,6 +60,10 @@ src/
 - **Done when:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` all pass.
 - **Bridge:** tasks arrive via assignment-bridge MCP. For business-logic decisions, submit a question with options — do not guess.
 
+## Agent workflow
+
+The Cursor loop chat is a thin **orchestrator** and never reads code, edits files, runs builds, or explores the repo itself. Every task is delegated to a fresh **subagent** that follows this file, runs `pnpm check` and `pnpm build`, commits with Conventional Commits, pushes, and returns only a short summary (commit SHAs, files changed, how to test, open questions). The orchestrator forwards that summary to `assignment_submit_result` and picks up the next task. See `.cursor/rules/assignment-bridge.mdc` for the bridge contract.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
