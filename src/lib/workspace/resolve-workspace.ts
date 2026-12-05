@@ -3,12 +3,11 @@ import "server-only";
 import { cookies } from "next/headers";
 
 import {
-  LinkBasedWorkspaceAccess,
   type Workspace,
   WORKSPACE_COOKIE,
   WorkspaceCookieRequiredError,
 } from "@/core/workspace";
-import { NeonWorkspaceRepository } from "@/lib/clients/neon";
+import { createWorkspaceAccess } from "@/features/workspace";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
@@ -40,7 +39,7 @@ function serializeWorkspaceCookie(workspaceId: string): string {
 export async function resolvePageWorkspace(): Promise<Workspace> {
   const jar = await cookies();
   const current = jar.get(WORKSPACE_COOKIE)?.value;
-  const access = new LinkBasedWorkspaceAccess(new NeonWorkspaceRepository(), {
+  const access = createWorkspaceAccess({
     canSet: () => false,
     setWorkspaceId: () => {
       throw new WorkspaceCookieRequiredError();
@@ -58,7 +57,7 @@ export async function resolveMutableWorkspace(request: Request): Promise<{
   cookieId: string | null;
 }> {
   let cookieId: string | null = null;
-  const access = new LinkBasedWorkspaceAccess(new NeonWorkspaceRepository(), {
+  const access = createWorkspaceAccess({
     canSet: () => true,
     setWorkspaceId: (id: string) => {
       cookieId = id;

@@ -5,16 +5,15 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NeonWorkspaceRepository } from "@/lib/clients/neon";
+import { getWorkspaceRepository } from "@/features/workspace";
 
-import { parseSpreadsheet } from "../parse/parse-spreadsheet";
-import { getSpreadsheetStore } from "./get-spreadsheet-store";
+import { getSpreadsheetService } from "../spreadsheet-factory";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
-describe.skipIf(!hasDatabase)("NeonSpreadsheetStore", () => {
+describe.skipIf(!hasDatabase)("SpreadsheetService", () => {
   const workspaceId = `w${"i".repeat(20)}`;
-  const repository = new NeonWorkspaceRepository();
+  const repository = getWorkspaceRepository();
 
   afterAll(async () => {
     const { getDb, spreadsheets, workspaces } =
@@ -38,29 +37,34 @@ describe.skipIf(!hasDatabase)("NeonSpreadsheetStore", () => {
     const bytes = new Uint8Array(
       readFileSync(path.join(process.cwd(), "samples/sales.csv")),
     );
-    const parsed = parseSpreadsheet({ fileName: "sales.csv", bytes });
-    const store = getSpreadsheetStore();
-    const saved = await store.saveSpreadsheet({
+    const spreadsheets = getSpreadsheetService();
+    const saved = await spreadsheets.upload({
       workspaceId,
       fileName: "sales.csv",
-      parsed,
+      bytes,
     });
 
     expect(saved.sheets[0]?.rowCount).toBe(4);
-    const listed = await store.listSpreadsheets(workspaceId);
+    const listed = await spreadsheets.listSpreadsheets(workspaceId);
     expect(listed.map((file) => file.fileName)).toEqual(["sales.csv"]);
 
     const sheetId = saved.sheets[0]?.id;
     if (!sheetId) throw new Error("missing sheet");
-    const preview = await store.getSheetPreview(workspaceId, sheetId, 20);
+    const preview = await spreadsheets.getSheetPreview(
+      workspaceId,
+      sheetId,
+      20,
+    );
     expect(preview.rows).toHaveLength(4);
     expect(preview.rows[0]?.[1]).toBe("North");
     expect(preview.columns.map((column) => column.name)).toContain("Order ID");
 
-    await store.deleteSpreadsheet(workspaceId, saved.id);
-    await expect(store.listSpreadsheets(workspaceId)).resolves.toEqual([]);
+    await spreadsheets.deleteSpreadsheet(workspaceId, saved.id);
+    await expect(spreadsheets.listSpreadsheets(workspaceId)).resolves.toEqual(
+      [],
+    );
     await expect(
-      store.getSheetPreview(workspaceId, sheetId, 20),
+      spreadsheets.getSheetPreview(workspaceId, sheetId, 20),
     ).rejects.toThrow(/Sheet not found/);
   });
 });

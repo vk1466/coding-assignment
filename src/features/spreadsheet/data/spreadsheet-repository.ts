@@ -5,7 +5,6 @@ import { z } from "zod";
 import { getDb, spreadsheets, spreadsheetSheets } from "@/lib/clients/neon";
 
 import { SpreadsheetUserError } from "../errors";
-import type { SpreadsheetStore } from "../spreadsheet-store";
 import {
   COLUMN_TYPES,
   type ParsedSpreadsheet,
@@ -115,7 +114,22 @@ function toSummary(
   };
 }
 
-export class NeonSpreadsheetStore implements SpreadsheetStore {
+export interface SpreadsheetRepository {
+  saveSpreadsheet(input: {
+    workspaceId: string;
+    fileName: string;
+    parsed: ParsedSpreadsheet;
+  }): Promise<SpreadsheetSummary>;
+  listSpreadsheets(workspaceId: string): Promise<SpreadsheetSummary[]>;
+  getSheetPreview(
+    workspaceId: string,
+    sheetId: string,
+    limit: number,
+  ): Promise<SheetPreview>;
+  deleteSpreadsheet(workspaceId: string, spreadsheetId: string): Promise<void>;
+}
+
+export class DrizzleSpreadsheetRepository implements SpreadsheetRepository {
   async saveSpreadsheet(input: {
     workspaceId: string;
     fileName: string;

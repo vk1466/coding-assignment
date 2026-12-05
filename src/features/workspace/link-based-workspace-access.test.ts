@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { LinkBasedWorkspaceAccess } from "./link-based-workspace-access";
 import {
   type Workspace,
   WORKSPACE_COOKIE,
   WorkspaceAccessError,
   WorkspaceCookieRequiredError,
   type WorkspaceCookieWriter,
-  type WorkspaceRepository,
-} from "./types";
+} from "@/core/workspace";
+
+import type { WorkspaceRepository } from "./data/workspace-repository";
+import { LinkBasedWorkspaceAccess } from "./link-based-workspace-access";
 
 function workspaceId(n: number): string {
   return `w${String(n).padStart(20, "0")}`;

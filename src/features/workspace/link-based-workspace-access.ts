@@ -2,14 +2,16 @@ import { nanoid } from "nanoid";
 
 import {
   type Actor,
+  readJoinTarget,
+  readWorkspaceCookie,
   type Workspace,
   type WorkspaceAccess,
   WorkspaceAccessError,
   WorkspaceCookieRequiredError,
   type WorkspaceCookieWriter,
-  type WorkspaceRepository,
-} from "./types";
-import { readJoinTarget, readWorkspaceCookie } from "./workspace-id";
+} from "@/core/workspace";
+
+import type { WorkspaceRepository } from "./data/workspace-repository";
 
 const ANONYMOUS_ACTOR: Actor = { kind: "anonymous" };
 

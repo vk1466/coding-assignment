@@ -1,4 +1,3 @@
-export { LinkBasedWorkspaceAccess } from "./link-based-workspace-access";
 export {
   type Actor,
   isWorkspaceId,
@@ -9,6 +8,5 @@ export {
   WorkspaceAccessError,
   WorkspaceCookieRequiredError,
   type WorkspaceCookieWriter,
-  type WorkspaceRepository,
 } from "./types";
 export { readJoinTarget, readWorkspaceCookie } from "./workspace-id";

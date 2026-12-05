@@ -14,8 +14,7 @@ import {
 
 import { SpreadsheetUserError } from "./errors";
 import { SPREADSHEET_LIMITS } from "./limits";
-import { parseSpreadsheet } from "./parse/parse-spreadsheet";
-import { getSpreadsheetStore } from "./storage/get-spreadsheet-store";
+import { getSpreadsheetService } from "./spreadsheet-factory";
 
 const UploadNameSchema = z
   .string()
@@ -88,11 +87,10 @@ export async function uploadSpreadsheetResponse(
   try {
     const { workspace, cookieId } = await resolveMutableWorkspace(request);
     const file = await readUpload(request);
-    const parsed = parseSpreadsheet(file);
-    const spreadsheet = await getSpreadsheetStore().saveSpreadsheet({
+    const spreadsheet = await getSpreadsheetService().upload({
       workspaceId: workspace.id,
       fileName: file.fileName,
-      parsed,
+      bytes: file.bytes,
     });
     logger.info("spreadsheet.saved", {
       workspaceId: workspace.id,
@@ -117,7 +115,7 @@ export async function listSpreadsheetsResponse(
   const id = requestId();
   try {
     const { workspace, cookieId } = await resolveMutableWorkspace(request);
-    const spreadsheets = await getSpreadsheetStore().listSpreadsheets(
+    const spreadsheets = await getSpreadsheetService().listSpreadsheets(
       workspace.id,
     );
     return await applyWorkspaceCookie(
@@ -148,7 +146,10 @@ export async function deleteSpreadsheetResponse(
   }
   try {
     const { workspace, cookieId } = await resolveMutableWorkspace(request);
-    await getSpreadsheetStore().deleteSpreadsheet(workspace.id, parsedId.data);
+    await getSpreadsheetService().deleteSpreadsheet(
+      workspace.id,
+      parsedId.data,
+    );
     logger.info("spreadsheet.deleted", {
       workspaceId: workspace.id,
       spreadsheetId: parsedId.data,
@@ -198,7 +199,7 @@ export async function previewSheetResponse(
 
   try {
     const { workspace, cookieId } = await resolveMutableWorkspace(request);
-    const preview = await getSpreadsheetStore().getSheetPreview(
+    const preview = await getSpreadsheetService().getSheetPreview(
       workspace.id,
       parsedId.data,
       parsedLimit.data,

@@ -5,4 +5,3 @@ export {
   spreadsheetSheets,
   workspaces,
 } from "./schema";
-export { NeonWorkspaceRepository } from "./workspace-repository";

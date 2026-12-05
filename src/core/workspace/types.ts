@@ -11,12 +11,6 @@ export interface Workspace {
   lastSeenAt: Date;
 }
 
-export interface WorkspaceRepository {
-  findById(id: string): Promise<Workspace | null>;
-  insert(workspace: Workspace): Promise<void>;
-  touch(id: string, lastSeenAt: Date): Promise<void>;
-}
-
 /**
  * Writes the workspace cookie. Page renders pass a writer that cannot set
  * cookies (Next.js only allows that in a Route Handler or Server Action).

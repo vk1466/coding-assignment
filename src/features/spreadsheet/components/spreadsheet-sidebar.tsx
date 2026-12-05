@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { WorkspaceCookieRequiredError } from "@/core/workspace";
 import { resolvePageWorkspace } from "@/lib/workspace/resolve-workspace";
 
-import { getSpreadsheetStore } from "../storage/get-spreadsheet-store";
+import { getSpreadsheetService } from "../spreadsheet-factory";
 import { SpreadsheetPanel } from "./spreadsheet-panel";
 
 export async function SpreadsheetSidebar(): Promise<ReactElement> {
@@ -20,7 +20,7 @@ export async function SpreadsheetSidebar(): Promise<ReactElement> {
   }
 
   const spreadsheets =
-    await getSpreadsheetStore().listSpreadsheets(workspaceId);
+    await getSpreadsheetService().listSpreadsheets(workspaceId);
 
   return (
     <aside className="bg-sidebar text-sidebar-foreground flex max-h-[42vh] min-h-0 w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-80 md:border-r md:border-b-0">

@@ -1,11 +1,15 @@
 import { eq } from "drizzle-orm";
 
-import type { Workspace, WorkspaceRepository } from "@/core/workspace";
+import { type Workspace } from "@/core/workspace";
+import { getDb, workspaces } from "@/lib/clients/neon";
 
-import { getDb } from "./neon-client";
-import { workspaces } from "./schema";
+export interface WorkspaceRepository {
+  findById(id: string): Promise<Workspace | null>;
+  insert(workspace: Workspace): Promise<void>;
+  touch(id: string, lastSeenAt: Date): Promise<void>;
+}
 
-export class NeonWorkspaceRepository implements WorkspaceRepository {
+export class DrizzleWorkspaceRepository implements WorkspaceRepository {
   async findById(id: string): Promise<Workspace | null> {
     const rows = await getDb()
       .select()
