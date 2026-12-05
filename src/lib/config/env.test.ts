@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as EnvModuleNs from "./env";
+import { DEFAULT_AI_MODEL } from "./env";
 
 type EnvModule = typeof EnvModuleNs;
 
@@ -30,8 +31,10 @@ describe("env schema", () => {
     delete process.env.APP_NAME;
     delete process.env.VERCEL_ENV;
     delete process.env.VERCEL_GIT_COMMIT_SHA;
+    delete process.env.AI_MODEL;
     const mod = await loadEnv();
     expect(mod.env.LOG_LEVEL).toBe("info");
     expect(mod.env.APP_NAME).toBe("bubblegum-chatbot");
+    expect(mod.env.AI_MODEL).toBe(DEFAULT_AI_MODEL);
   });
 });

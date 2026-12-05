@@ -4,12 +4,27 @@ const LogLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 const NodeEnvSchema = z.enum(["development", "test", "production"]);
 const VercelEnvSchema = z.enum(["development", "preview", "production"]);
 
+/**
+ * Fast, cheap OpenAI mini model on the AI Gateway list that the free tier
+ * can call. `openai/gpt-5.4-mini` is newer but plan-restricted without
+ * purchased Gateway credits.
+ */
+export const DEFAULT_AI_MODEL = "openai/gpt-5-mini";
+
 const EnvSchema = z.object({
   APP_NAME: z.string().min(1).default("bubblegum-chatbot"),
   LOG_LEVEL: LogLevelSchema.default("info"),
   NODE_ENV: NodeEnvSchema.default("development"),
   VERCEL_ENV: VercelEnvSchema.optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().min(1).optional(),
+
+  // AI Gateway. Auth is either a pulled OIDC token (VERCEL_OIDC_TOKEN, set
+  // automatically on Vercel or via `vercel env pull` locally) OR an explicit
+  // API key. The provider picks a non-empty API key first, then OIDC.
+  // Default is a fast, cheap OpenAI mini model the free tier can call.
+  AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
+  AI_GATEWAY_API_KEY: z.string().min(1).optional(),
+  VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
 });
 
 export type LogLevel = z.infer<typeof LogLevelSchema>;

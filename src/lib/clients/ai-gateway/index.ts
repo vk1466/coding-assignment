@@ -1,0 +1,8 @@
+export {
+  type AiGatewayClient,
+  getAiGatewayClient,
+  type StreamTextOptions,
+  type StreamTextResponse,
+  toUiMessageStreamResponse,
+} from "./ai-gateway-client";
+export type { ModelMessage, ToolSet, UIMessage } from "ai";
