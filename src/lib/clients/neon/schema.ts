@@ -54,3 +54,58 @@ export const spreadsheetSheets = pgTable(
     uniqueIndex("spreadsheet_sheets_table_name_idx").on(table.tableName),
   ],
 );
+
+/**
+ * One-time scheduled sends. `target` is null for web; Teams will store a
+ * conversation reference later. Recurrence is not stored yet — add it beside
+ * `runAt` when repeating jobs land.
+ */
+export const scheduledMessages = pgTable(
+  "scheduled_messages",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    target: jsonb("target"),
+    kind: text("kind").notNull(),
+    content: text("content").notNull(),
+    timeZone: text("time_zone").notNull(),
+    runAt: timestamp("run_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("scheduled_messages_workspace_id_idx").on(table.workspaceId),
+    index("scheduled_messages_workspace_status_idx").on(
+      table.workspaceId,
+      table.status,
+    ),
+  ],
+);
+
+/** Inbox rows for messages a channel has delivered. */
+export const deliveredMessages = pgTable(
+  "delivered_messages",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    scheduledMessageId: text("scheduled_message_id")
+      .notNull()
+      .references(() => scheduledMessages.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("delivered_messages_scheduled_message_id_idx").on(
+      table.scheduledMessageId,
+    ),
+    index("delivered_messages_workspace_id_idx").on(table.workspaceId),
+  ],
+);

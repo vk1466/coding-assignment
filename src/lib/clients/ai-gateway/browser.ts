@@ -14,6 +14,9 @@ export function createWebChatTransport(
 ): DefaultChatTransport<UIMessage> {
   return new DefaultChatTransport({
     api: "/api/chat",
+    body: {
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
     fetch: async (input, init) => {
       const response = await fetch(input, init);
       handlers.onResponse(response);

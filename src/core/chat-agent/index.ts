@@ -1,7 +1,7 @@
 import { getAiGatewayClient } from "@/lib/clients/ai-gateway";
 
 import { type ChatAgent, createChatAgent } from "./chat-agent";
-import { SYSTEM_PROMPT } from "./system-prompt";
+import { buildSystemPrompt } from "./system-prompt";
 import { createRegisteredChatTools } from "./tools";
 
 export {
@@ -12,7 +12,7 @@ export {
   type ChatToolFactory,
   createChatAgent,
 } from "./chat-agent";
-export { SYSTEM_PROMPT } from "./system-prompt";
+export { buildSystemPrompt, SYSTEM_PROMPT } from "./system-prompt";
 export { createRegisteredChatTools, registerChatToolFactory } from "./tools";
 
 let instance: ChatAgent | undefined;
@@ -25,7 +25,7 @@ let instance: ChatAgent | undefined;
 export function getChatAgent(): ChatAgent {
   instance ??= createChatAgent({
     aiClient: getAiGatewayClient(),
-    systemPrompt: SYSTEM_PROMPT,
+    systemPrompt: (context) => buildSystemPrompt(context),
     createTools: createRegisteredChatTools,
   });
   return instance;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type SpreadsheetSummary, SpreadsheetSummarySchema } from "../types";
 import { SheetPreviewDialog } from "./sheet-preview-dialog";
@@ -28,9 +28,11 @@ async function errorMessage(response: Response): Promise<string> {
 export function SpreadsheetPanel({
   workspaceId,
   initialSpreadsheets,
+  actions,
 }: {
   workspaceId: string;
   initialSpreadsheets: SpreadsheetSummary[];
+  actions?: ReactNode;
 }) {
   const [spreadsheets, setSpreadsheets] = useState(initialSpreadsheets);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +125,7 @@ export function SpreadsheetPanel({
         workspaceId={workspaceId}
         pending={switching}
         onSwitch={switchWorkspace}
+        actions={actions}
       />
       <UploadDropzone
         uploading={uploading}

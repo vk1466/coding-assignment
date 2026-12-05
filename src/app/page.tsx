@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { ChatPanel } from "@/features/chat";
+import { InboxBell } from "@/features/scheduler";
 import { SpreadsheetSidebar } from "@/features/spreadsheet";
 import { env } from "@/lib/config/env";
 
@@ -16,7 +17,7 @@ export default function Home() {
   return (
     <main className="flex h-dvh min-h-0 flex-col md:flex-row">
       <Suspense fallback={<SidebarFallback />}>
-        <SpreadsheetSidebar />
+        <SpreadsheetSidebar actions={<InboxBell />} />
       </Suspense>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Suspense

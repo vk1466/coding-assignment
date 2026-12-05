@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Link } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +10,12 @@ export function WorkspaceBar({
   workspaceId,
   pending,
   onSwitch,
+  actions,
 }: {
   workspaceId: string;
   pending: boolean;
   onSwitch: (workspaceId: string) => Promise<void>;
+  actions?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState("");
@@ -40,17 +42,20 @@ export function WorkspaceBar({
             {workspaceId}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void copyLink();
-          }}
-        >
-          {copied ? <Check /> : <Link />}
-          {copied ? "Copied" : "Copy share link"}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {actions}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void copyLink();
+            }}
+          >
+            {copied ? <Check /> : <Link />}
+            {copied ? "Copied" : "Copy share link"}
+          </Button>
+        </div>
       </div>
       <form
         className="flex gap-2"

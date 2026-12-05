@@ -1,0 +1,57 @@
+export const DELIVERY_CHANNELS = ["web", "teams"] as const;
+export type DeliveryChannel = (typeof DELIVERY_CHANNELS)[number];
+
+export const MESSAGE_KINDS = ["text", "prompt"] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+
+export const SCHEDULE_STATUSES = [
+  "scheduled",
+  "sent",
+  "canceled",
+  "failed",
+] as const;
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
+
+/**
+ * One-time job. `target` is null on the web. A later Teams notifier reads a
+ * conversation reference from it. A recurrence rule would sit beside `runAt`.
+ */
+export interface ScheduleJob {
+  workspaceId: string;
+  channel: DeliveryChannel;
+  target: Record<string, unknown> | null;
+  kind: MessageKind;
+  content: string;
+  timeZone: string;
+  runAt: Date;
+}
+
+export interface ScheduledMessage {
+  id: string;
+  workspaceId: string;
+  channel: DeliveryChannel;
+  target: Record<string, unknown> | null;
+  kind: MessageKind;
+  content: string;
+  timeZone: string;
+  runAt: string;
+  status: ScheduleStatus;
+  sentAt: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface DeliveredMessage {
+  id: string;
+  workspaceId: string;
+  scheduledMessageId: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface InboxSnapshot {
+  unreadCount: number;
+  delivered: DeliveredMessage[];
+  upcoming: ScheduledMessage[];
+}

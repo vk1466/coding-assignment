@@ -16,7 +16,19 @@ describe("parseChatRequestBody", () => {
     if (result.ok) {
       expect(result.messages).toHaveLength(1);
       expect(result.messages[0]?.role).toBe("user");
+      expect(result.timeZone).toBeUndefined();
     }
+  });
+
+  it("keeps an IANA timezone sent with the chat request", () => {
+    const result = parseChatRequestBody({
+      messages: [
+        { id: "m-1", role: "user", parts: [{ type: "text", text: "hello" }] },
+      ],
+      timeZone: "America/Los_Angeles",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.timeZone).toBe("America/Los_Angeles");
   });
 
   it("rejects an empty message list", () => {

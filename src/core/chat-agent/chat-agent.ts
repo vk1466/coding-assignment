@@ -13,6 +13,10 @@ export interface ChatContext {
   channel: ChatChannel;
   workspaceId: string;
   userId?: string;
+  /** IANA zone from the client, used to resolve scheduled times. */
+  timeZone?: string;
+  /** Scheduled prompt runs must not schedule more messages. */
+  source?: "chat" | "schedule";
 }
 
 export interface ChatRequest {
@@ -35,7 +39,8 @@ export type ChatToolFactory = (context: ChatContext) => ToolSet;
 
 export interface ChatAgentConfig {
   aiClient: AiGatewayClient;
-  systemPrompt: string;
+  /** A function is called per request so the clock and timezone stay current. */
+  systemPrompt: string | ((context: ChatContext) => string);
   /** Built per request so tools can close over workspaceId. */
   createTools?: ChatToolFactory;
 }
@@ -45,9 +50,13 @@ export function createChatAgent(config: ChatAgentConfig): ChatAgent {
 
   return {
     respond({ messages, context, abortSignal }) {
+      const instructions =
+        typeof systemPrompt === "function"
+          ? systemPrompt(context)
+          : systemPrompt;
       return aiClient.streamText({
         messages,
-        instructions: systemPrompt,
+        instructions,
         requestId: context.requestId,
         tools: createTools?.(context),
         ...(abortSignal ? { abortSignal } : {}),

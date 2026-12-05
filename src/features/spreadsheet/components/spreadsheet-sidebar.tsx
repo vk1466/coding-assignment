@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { WorkspaceCookieRequiredError } from "@/core/workspace";
 import { resolvePageWorkspace } from "@/lib/workspace/resolve-workspace";
@@ -7,7 +7,11 @@ import { resolvePageWorkspace } from "@/lib/workspace/resolve-workspace";
 import { getSpreadsheetService } from "../spreadsheet-factory";
 import { SpreadsheetPanel } from "./spreadsheet-panel";
 
-export async function SpreadsheetSidebar(): Promise<ReactElement> {
+export async function SpreadsheetSidebar({
+  actions,
+}: {
+  actions?: ReactNode;
+} = {}): Promise<ReactElement> {
   let workspaceId: string;
   try {
     const workspace = await resolvePageWorkspace();
@@ -28,6 +32,7 @@ export async function SpreadsheetSidebar(): Promise<ReactElement> {
         key={workspaceId}
         workspaceId={workspaceId}
         initialSpreadsheets={spreadsheets}
+        actions={actions}
       />
     </aside>
   );

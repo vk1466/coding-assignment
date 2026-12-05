@@ -1,6 +1,7 @@
 import { getChatAgent } from "@/core/chat-agent";
 import { WorkspaceAccessError } from "@/core/workspace";
 import { parseChatRequestBody } from "@/features/chat";
+import { registerSchedulerChatTools } from "@/features/scheduler";
 import { registerSpreadsheetChatTools } from "@/features/spreadsheet";
 import { toUiMessageStreamResponse } from "@/lib/clients/ai-gateway";
 import { getRequestContext, withObservability } from "@/lib/observability";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/workspace/resolve-workspace";
 
 registerSpreadsheetChatTools();
+registerSchedulerChatTools();
 
 export const maxDuration = 60;
 
@@ -56,7 +58,12 @@ export const POST = withObservability("chat", async (request) => {
 
   const result = await getChatAgent().respond({
     messages: parsed.messages,
-    context: { requestId, channel: "web", workspaceId },
+    context: {
+      requestId,
+      channel: "web",
+      workspaceId,
+      ...(parsed.timeZone ? { timeZone: parsed.timeZone } : {}),
+    },
     abortSignal: request.signal,
   });
 

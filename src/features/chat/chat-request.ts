@@ -10,10 +10,11 @@ const uiMessageSchema = z.looseObject({
 
 const chatRequestBodySchema = z.looseObject({
   messages: z.array(uiMessageSchema).min(1).max(100),
+  timeZone: z.string().trim().min(1).max(100).optional(),
 });
 
 export type ParsedChatRequest =
-  { ok: true; messages: UIMessage[] } | { ok: false };
+  { ok: true; messages: UIMessage[]; timeZone?: string } | { ok: false };
 
 /**
  * Validate the `useChat` POST body. Structural only — the AI client converts
@@ -22,5 +23,9 @@ export type ParsedChatRequest =
 export function parseChatRequestBody(input: unknown): ParsedChatRequest {
   const parsed = chatRequestBodySchema.safeParse(input);
   if (!parsed.success) return { ok: false };
-  return { ok: true, messages: parsed.data.messages as unknown as UIMessage[] };
+  return {
+    ok: true,
+    messages: parsed.data.messages as unknown as UIMessage[],
+    ...(parsed.data.timeZone ? { timeZone: parsed.data.timeZone } : {}),
+  };
 }

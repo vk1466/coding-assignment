@@ -11,7 +11,7 @@ import { ChatMessage } from "./chat-message";
 const EXAMPLE_PROMPTS = [
   "What can you help me with?",
   "How should I ask about a spreadsheet?",
-  "How do scheduled messages work?",
+  "Remind me in 2 minutes to check the report",
 ] as const;
 
 export function ChatPanel({ appName }: { appName: string }) {

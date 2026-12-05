@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { withWorkflow } from "./src/lib/clients/workflow/with-workflow";
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -15,4 +17,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withWorkflow(nextConfig);

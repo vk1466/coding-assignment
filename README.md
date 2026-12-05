@@ -1,6 +1,6 @@
 # coding-assignment
 
-Chatbot on Vercel. The web UI at `/` streams answers from a channel-agnostic chat agent. Spreadsheet questions and scheduled messages are described in the system prompt; those tools are not wired up yet.
+Chatbot on Vercel. The web UI at `/` streams answers from a channel-agnostic chat agent. It can answer questions about an uploaded spreadsheet and schedule a one-time message back into that workspace.
 
 ## Stack
 
@@ -63,13 +63,21 @@ pnpm db:migrate
 
 ## Chat
 
-`POST /api/chat` validates the body, calls the core `ChatAgent` with channel `"web"`, and returns a UI message stream. The page uses `useChat` against that route.
+`POST /api/chat` validates the body, calls the core `ChatAgent` with channel `"web"`, and returns a UI message stream. The page uses `useChat` against that route. The browser sends its IANA timezone with each request so the assistant can resolve "in 2 minutes" or "tomorrow at 9am".
 
-Messages live in client state only. Asking questions about an uploaded sheet, and scheduling messages, are later steps.
+Messages you type live in client state only. Scheduled deliveries are stored and show up in the inbox.
+
+## Scheduled messages
+
+Ask in chat, for example "remind me in 2 minutes to check the report" or "at 9am tomorrow send me total sales by region". The assistant calls `scheduleMessage` and confirms the exact local time. `text` is delivered as written. `prompt` is answered from the workspace spreadsheets when it is due, so the numbers are fresh.
+
+Delivery waits with Vercel Workflow (`sleep` until `runAt`), then checks the row so a canceled job does not send. The bell in the workspace bar shows unread deliveries and upcoming schedules (cancel is on each one). It polls `GET /api/inbox` about every 10 seconds. One-time only, at most 30 days out. Teams is a channel key on the job, but only the web inbox notifier is registered.
+
+Workflow needs no extra env vars. On Vercel the run uses the platform world. Locally `next dev` uses the local world. Hobby cron is daily-only, which is why this is not a cron.
 
 ## Production upgrade path
 
-This is a coding assignment. The shape we would keep in production is already here: strict types, Zod at the HTTP and env boundaries, request IDs on errors, structured logs, metrics, traces, and vendor clients around Neon and the model. What we are not building unless a task asks: retries and queues, multi-region, full auth/RBAC, and exhaustive end-to-end tests. Workspace membership replaces `LinkBasedWorkspaceAccess` when Microsoft login arrives. Chat history would move to Neon; scheduled sends would move to Vercel Workflow.
+This is a coding assignment. The shape we would keep in production is already here: strict types, Zod at the HTTP and env boundaries, request IDs on errors, structured logs, metrics, traces, and vendor clients around Neon and the model. What we are not building unless a task asks: retries and queues, multi-region, full auth/RBAC, and exhaustive end-to-end tests. Workspace membership replaces `LinkBasedWorkspaceAccess` when Microsoft login arrives. Chat history would move to Neon. Teams delivery plugs in as another channel notifier. Repeating schedules would add a recurrence rule beside `runAt`.
 
 ## Scripts
 
