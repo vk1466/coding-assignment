@@ -1,84 +1,75 @@
-# coding-assignment
+# Bubblegum
 
-Chatbot on Vercel. The web UI at `/` streams answers from a channel-agnostic chat agent. It can answer questions about an uploaded spreadsheet and schedule a one-time message back into that workspace.
+Web chatbot on Vercel. It answers questions about a spreadsheet in your workspace and delivers a one-time scheduled message to that workspace's inbox.
 
-## Stack
+**Live:** [coding-assignment-topaz.vercel.app](https://coding-assignment-topaz.vercel.app)
 
-Next.js (App Router) on Vercel, TypeScript, Tailwind, shadcn/ui, Vercel AI SDK via AI Gateway.
+## What you can do
 
-## Local development
+- Upload a CSV or XLSX, or load the sample sales sheet, and ask questions. Answers come from read-only SQL over that workspace's sheets.
+- Schedule a one-time reminder, or a question to answer when it is due ("in 2 minutes", "at 9am tomorrow"). Vercel Workflow sleeps until then. If the question or the delivery fails, the job is marked failed and the inbox gets a short explanation.
+- Share `/w/<workspaceId>`. Another browser with that link sees the same sheets and inbox. The chat transcript stays in the tab.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  ui[Web UI] --> chatApi["/api/chat"]
+  chatApi --> agent[ChatAgent]
+  agent --> tools[tools]
+  tools --> repos[repositories]
+  repos --> neon[(Neon)]
+  scheduler[scheduler] --> workflow[Vercel Workflow]
+  workflow --> notifier[ChannelNotifier]
+  notifier --> inbox[web inbox]
+```
+
+## Design choices
+
+- **Workspaces and sharing.** No login. The first visit creates an anonymous workspace id in an httpOnly cookie. Opening `/w/<id>` joins that workspace. Every access check goes through `WorkspaceAccess`. Today that is `LinkBasedWorkspaceAccess`: possession of the link is access. Microsoft login would be a new implementation with members and roles. Callers stay the same. `actor` is already `{ kind: "anonymous" } | { kind: "user", userId }`.
+- **Data layer.** Each feature owns a repository interface and a Drizzle implementation. Routes, services, and tools depend on the interface. Sheet rows live in per-upload tables in the Postgres schema `sheet_data`. Metadata is in Drizzle tables.
+- **Read-only SQL.** `querySheets` allows one `SELECT` or `WITH` against the workspace's sheet tables, inside a read-only transaction with a statement timeout and a row cap.
+- **Workflow, not cron.** Delivery is a durable `sleep` until `runAt`, then a step that re-reads the row so a canceled job does not send. Hobby cron is daily-only, which is why this is not a cron.
+- **Observability.** Structured logs, metrics, and traces share one module. User-facing failures include a request id. No raw `console.log`.
+- **Channels.** `ChatContext.channel` is `web` or `teams`. `ChannelNotifier` is a registry. Only the web inbox notifier is registered.
+
+## How Teams will plug in
+
+Teams is not built. The seam is already there: a Vercel Chat SDK Teams adapter calls the same `ChatAgent` with `channel: "teams"`, and a `TeamsNotifier` registers on `ChannelNotifier` to post into the conversation stored on the job's `target`. The web inbox, scheduler, and tools stay put.
+
+## Local setup
 
 ```bash
 pnpm install
-vercel env pull   # writes VERCEL_OIDC_TOKEN for AI Gateway
+vercel env pull
+pnpm db:migrate
 pnpm dev
 ```
 
-AI Gateway auth, in order:
+Every variable is listed in `.env.example`.
 
-1. **Vercel (preview and production):** OIDC. `VERCEL_OIDC_TOKEN` is injected; no API key is required.
-2. **Local:** `vercel env pull` puts that same token in `.env.local`.
-3. **API key:** set `AI_GATEWAY_API_KEY`. A non-empty key is used instead of OIDC.
+- `APP_NAME`, `LOG_LEVEL` — service name and log level.
+- `AI_MODEL` — AI Gateway model id. Default `openai/gpt-5-mini`.
+- `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` — a non-empty API key wins; otherwise OIDC. On Vercel, OIDC is injected. Locally, `vercel env pull` writes the token.
+- `DATABASE_URL` — pooled Neon URL the app uses. `DATABASE_URL_UNPOOLED` — drizzle-kit migrations.
+- Workflow needs no extra variables. Vercel uses the platform world. `next dev` uses the local world.
 
-`AI_MODEL` defaults to `openai/gpt-5-mini` (a fast, cheap OpenAI mini model the AI Gateway free tier can call). `openai/gpt-5.4-mini` is newer but needs purchased Gateway credits. Override `AI_MODEL` with any `provider/model` id from the gateway model list.
+Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm db:generate`, `pnpm db:migrate`.
 
-Every variable is documented in `.env.example`.
+## Limits
 
-## Workspaces
+- One-time schedules only, at most 30 days out. No repeating messages.
+- Uploads: 10 MB, 50,000 rows, and 100 columns per sheet. CSV and XLSX.
+- Queries return at most 200 rows.
+- Chat history is not stored.
+- No login, no Teams, no roles.
 
-There is no login yet. The first visit creates an anonymous workspace id (nanoid, 21 characters) and stores it in an httpOnly cookie. Spreadsheets belong to that workspace. Later, chats and schedules will too.
+## What I'd do next
 
-**Copy share link** copies `/w/<workspaceId>`. Opening that URL sets the cookie to that workspace (you join it) and redirects home. You can also paste a workspace id to switch. Possession of the link is access, for now.
+- Microsoft login behind `WorkspaceAccess`.
+- The Teams adapter and `TeamsNotifier`.
+- Persist chat history in Neon.
+- Repeating schedules as a recurrence rule beside `runAt`.
+- Retries around workflow start and delivery.
 
-Every access decision goes through `WorkspaceAccess`:
-
-- `resolveWorkspace(request)` returns the workspace for this request.
-- `canAccess(workspaceId, actor)` checks whether an actor may use it.
-
-`actor` is `{ kind: "anonymous" } | { kind: "user", userId }`. The current implementation is `LinkBasedWorkspaceAccess`.
-
-Planned later, without changing callers:
-
-- (A) one shared workspace for everyone
-- (B) Microsoft login with members and roles
-
-Membership tables are not built yet. A new `WorkspaceAccess` implementation replaces the link-based one when that lands.
-
-## Spreadsheets
-
-Upload a CSV or XLSX (every tab) from the panel next to the chat. Files are limited to 10 MB, 50,000 rows per sheet, and 100 columns. Column types (integer, numeric, boolean, date, timestamp, text) are inferred from the values. Each sheet is stored as its own typed table in the Postgres schema `sheet_data`, so a later phase can run read-only SQL on it. Metadata (workspace, file, sheet, column names) is in Drizzle tables.
-
-Sample files for the demo and tests: `samples/sales.csv`, `samples/multi-tab.xlsx`.
-
-## Database
-
-Neon Postgres is connected through the Vercel marketplace integration. `DATABASE_URL` (pooled) is what the app uses. Migrations use `DATABASE_URL_UNPOOLED`.
-
-```bash
-vercel env pull
-pnpm db:migrate
-```
-
-`pnpm db:generate` writes SQL from `src/lib/clients/neon/schema.ts` after a schema change. Per-sheet data tables are created at upload time, not by drizzle-kit.
-
-## Chat
-
-`POST /api/chat` validates the body, calls the core `ChatAgent` with channel `"web"`, and returns a UI message stream. The page uses `useChat` against that route. The browser sends its IANA timezone with each request so the assistant can resolve "in 2 minutes" or "tomorrow at 9am".
-
-Messages you type live in client state only. Scheduled deliveries are stored and show up in the inbox.
-
-## Scheduled messages
-
-Ask in chat, for example "remind me in 2 minutes to check the report" or "at 9am tomorrow send me total sales by region". The assistant calls `scheduleMessage` and confirms the exact local time. `text` is delivered as written. `prompt` is answered from the workspace spreadsheets when it is due, so the numbers are fresh.
-
-Delivery waits with Vercel Workflow (`sleep` until `runAt`), then checks the row so a canceled job does not send. The bell in the workspace bar shows unread deliveries and upcoming schedules (cancel is on each one). It polls `GET /api/inbox` about every 10 seconds. One-time only, at most 30 days out. Teams is a channel key on the job, but only the web inbox notifier is registered.
-
-Workflow needs no extra env vars. On Vercel the run uses the platform world. Locally `next dev` uses the local world. Hobby cron is daily-only, which is why this is not a cron.
-
-## Production upgrade path
-
-This is a coding assignment. The shape we would keep in production is already here: strict types, Zod at the HTTP and env boundaries, request IDs on errors, structured logs, metrics, traces, and vendor clients around Neon and the model. What we are not building unless a task asks: retries and queues, multi-region, full auth/RBAC, and exhaustive end-to-end tests. Workspace membership replaces `LinkBasedWorkspaceAccess` when Microsoft login arrives. Chat history would move to Neon. Teams delivery plugs in as another channel notifier. Repeating schedules would add a recurrence rule beside `runAt`.
-
-## Scripts
-
-`pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm db:migrate`.
+This is a coding assignment. The production shape already here is strict types, Zod at the edges, request ids, structured logs, and vendor clients around Neon and the model. Retries, membership, and stored transcripts wait until a task asks for them.
