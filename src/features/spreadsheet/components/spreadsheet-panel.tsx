@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+} from "react";
+
+import { readApiError } from "@/lib/http/read-api-error";
 
 import { type SpreadsheetSummary, SpreadsheetSummarySchema } from "../types";
 import { SheetPreviewDialog } from "./sheet-preview-dialog";
@@ -9,32 +16,25 @@ import { SpreadsheetList } from "./spreadsheet-list";
 import { UploadDropzone } from "./upload-dropzone";
 import { WorkspaceBar } from "./workspace-bar";
 
-async function errorMessage(response: Response): Promise<string> {
-  try {
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null)
-      return "Something went wrong.";
-    const error = "error" in body ? body.error : undefined;
-    const requestId = "requestId" in body ? body.requestId : undefined;
-    const message = typeof error === "string" ? error : "Something went wrong.";
-    return typeof requestId === "string"
-      ? `${message} Request ID: ${requestId}`
-      : message;
-  } catch {
-    return "Something went wrong.";
-  }
-}
-
 export function SpreadsheetPanel({
   workspaceId,
-  initialSpreadsheets,
+  spreadsheets,
+  onSpreadsheetsChange,
+  samplePending = false,
+  sampleError = null,
+  onLoadSample,
+  onDismissSampleError,
   actions,
 }: {
   workspaceId: string;
-  initialSpreadsheets: SpreadsheetSummary[];
+  spreadsheets: SpreadsheetSummary[];
+  onSpreadsheetsChange: Dispatch<SetStateAction<SpreadsheetSummary[]>>;
+  samplePending?: boolean;
+  sampleError?: string | null;
+  onLoadSample?: () => void;
+  onDismissSampleError?: () => void;
   actions?: ReactNode;
 }) {
-  const [spreadsheets, setSpreadsheets] = useState(initialSpreadsheets);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -43,6 +43,7 @@ export function SpreadsheetPanel({
   const router = useRouter();
 
   async function upload(file: File): Promise<void> {
+    onDismissSampleError?.();
     setError(null);
     setUploading(true);
     try {
@@ -53,7 +54,7 @@ export function SpreadsheetPanel({
         body,
       });
       if (!response.ok) {
-        setError(await errorMessage(response));
+        setError(await readApiError(response, "Could not upload the file."));
         return;
       }
       const payload: unknown = await response.json();
@@ -68,7 +69,7 @@ export function SpreadsheetPanel({
         setError("The upload finished, but the response could not be read.");
         return;
       }
-      setSpreadsheets((current) => [parsed.data, ...current]);
+      onSpreadsheetsChange((current) => [parsed.data, ...current]);
     } catch {
       setError("Could not upload the file.");
     } finally {
@@ -85,10 +86,12 @@ export function SpreadsheetPanel({
         { method: "DELETE" },
       );
       if (!response.ok) {
-        setError(await errorMessage(response));
+        setError(
+          await readApiError(response, "Could not delete the spreadsheet."),
+        );
         return;
       }
-      setSpreadsheets((current) =>
+      onSpreadsheetsChange((current) =>
         current.filter((file) => file.id !== spreadsheetId),
       );
     } catch {
@@ -108,7 +111,7 @@ export function SpreadsheetPanel({
         body: JSON.stringify({ workspaceId: nextId }),
       });
       if (!response.ok) {
-        setError(await errorMessage(response));
+        setError(await readApiError(response, "Could not switch workspace."));
         return;
       }
       router.refresh();
@@ -118,6 +121,8 @@ export function SpreadsheetPanel({
       setSwitching(false);
     }
   }
+
+  const alertMessage = error ?? sampleError;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -133,15 +138,17 @@ export function SpreadsheetPanel({
           void upload(file);
         }}
       />
-      {error ? (
+      {alertMessage ? (
         <p role="alert" className="text-destructive px-3 pb-2 text-sm">
-          {error}
+          {alertMessage}
         </p>
       ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SpreadsheetList
           spreadsheets={spreadsheets}
           deletingId={deletingId}
+          samplePending={samplePending}
+          onLoadSample={onLoadSample}
           onPreview={setPreviewSheetId}
           onDelete={(spreadsheetId) => {
             void remove(spreadsheetId);

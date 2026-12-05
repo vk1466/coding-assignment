@@ -44,6 +44,17 @@ export function readJoinTarget(url: string): JoinTarget {
   return { status: "id", id };
 }
 
+/** A workspace id, `/w/<id>`, or a full share URL. Anything else is returned trimmed. */
+export function workspaceIdFromInput(value: string): string {
+  const trimmed = value.trim();
+  const asUrl = readJoinTarget(trimmed);
+  if (asUrl.status === "id") return asUrl.id;
+  const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  const asPath = readJoinTarget(`https://workspace.local${path}`);
+  if (asPath.status === "id") return asPath.id;
+  return trimmed;
+}
+
 export function readWorkspaceCookie(request: Request): string | undefined {
   const value = readCookie(request.headers.get("cookie"), WORKSPACE_COOKIE);
   if (!value || !isWorkspaceId(value)) return undefined;

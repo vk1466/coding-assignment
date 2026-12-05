@@ -14,8 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bubblegum Chatbot",
-  description: "Spreadsheet chatbot on Vercel (web + Teams).",
+  title: "Bubblegum",
+  description:
+    "Ask questions about a spreadsheet and schedule a one-time message in your workspace.",
+  applicationName: "Bubblegum",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

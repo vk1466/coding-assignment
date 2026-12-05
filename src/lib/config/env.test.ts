@@ -37,4 +37,10 @@ describe("env schema", () => {
     expect(mod.env.APP_NAME).toBe("bubblegum-chatbot");
     expect(mod.env.AI_MODEL).toBe(DEFAULT_AI_MODEL);
   });
+
+  it("treats a blank commit sha as unset", async () => {
+    process.env.VERCEL_GIT_COMMIT_SHA = "";
+    const mod = await loadEnv();
+    expect(mod.env.VERCEL_GIT_COMMIT_SHA).toBeUndefined();
+  });
 });

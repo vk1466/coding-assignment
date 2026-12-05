@@ -7,19 +7,33 @@ import type { SpreadsheetSummary } from "../types";
 export function SpreadsheetList({
   spreadsheets,
   deletingId,
+  samplePending = false,
+  onLoadSample,
   onPreview,
   onDelete,
 }: {
   spreadsheets: SpreadsheetSummary[];
   deletingId: string | null;
+  samplePending?: boolean;
+  onLoadSample?: () => void;
   onPreview: (sheetId: string) => void;
   onDelete: (spreadsheetId: string) => void;
 }) {
   if (spreadsheets.length === 0) {
     return (
-      <p className="text-muted-foreground px-3 py-2 text-sm">
-        No spreadsheets yet.
-      </p>
+      <div className="flex flex-col items-start gap-2 px-3 py-2">
+        <p className="text-muted-foreground text-sm">No spreadsheets yet.</p>
+        {onLoadSample ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={samplePending}
+            onClick={onLoadSample}
+          >
+            {samplePending ? "Loading sample…" : "Try sample data"}
+          </Button>
+        ) : null}
+      </div>
     );
   }
 

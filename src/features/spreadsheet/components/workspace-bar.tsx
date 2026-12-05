@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { workspaceIdFromInput } from "@/core/workspace";
 
 export function WorkspaceBar({
   workspaceId,
@@ -61,7 +62,7 @@ export function WorkspaceBar({
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const next = draft.trim();
+          const next = workspaceIdFromInput(draft);
           if (!next || pending) return;
           void onSwitch(next);
         }}
@@ -72,7 +73,7 @@ export function WorkspaceBar({
         <Input
           id="workspace-id"
           value={draft}
-          placeholder="Paste workspace id"
+          placeholder="Paste id or share link"
           autoComplete="off"
           spellCheck={false}
           onChange={(event) => {

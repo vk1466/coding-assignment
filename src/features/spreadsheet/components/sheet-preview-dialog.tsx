@@ -18,24 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { readApiError } from "@/lib/http/read-api-error";
 
 import { type SheetPreview, SheetPreviewSchema } from "../types";
-
-async function errorMessage(response: Response): Promise<string> {
-  try {
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null)
-      return "Something went wrong.";
-    const error = "error" in body ? body.error : undefined;
-    const requestId = "requestId" in body ? body.requestId : undefined;
-    const message = typeof error === "string" ? error : "Something went wrong.";
-    return typeof requestId === "string"
-      ? `${message} Request ID: ${requestId}`
-      : message;
-  } catch {
-    return "Something went wrong.";
-  }
-}
 
 function PreviewBody({ sheetId }: { sheetId: string }) {
   const [preview, setPreview] = useState<SheetPreview | null>(null);
@@ -50,7 +35,7 @@ function PreviewBody({ sheetId }: { sheetId: string }) {
           { signal: controller.signal },
         );
         if (!response.ok) {
-          setError(await errorMessage(response));
+          setError(await readApiError(response, "Could not load the preview."));
           return;
         }
         const body: unknown = await response.json();

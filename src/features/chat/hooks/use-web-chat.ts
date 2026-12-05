@@ -21,5 +21,15 @@ export function useWebChat() {
 
   const chat = useChat({ transport });
 
-  return { ...chat, requestId };
+  const sendMessage: typeof chat.sendMessage = (message, options) => {
+    setRequestId(undefined);
+    return chat.sendMessage(message, options);
+  };
+
+  const regenerate: typeof chat.regenerate = (options) => {
+    setRequestId(undefined);
+    return chat.regenerate(options);
+  };
+
+  return { ...chat, sendMessage, regenerate, requestId };
 }

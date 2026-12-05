@@ -14,6 +14,7 @@ import {
 
 import { SpreadsheetUserError } from "./errors";
 import { SPREADSHEET_LIMITS } from "./limits";
+import { SAMPLE_SALES_CSV, SAMPLE_SALES_FILE_NAME } from "./sample-sales";
 import { getSpreadsheetService } from "./spreadsheet-factory";
 
 const UploadNameSchema = z
@@ -205,6 +206,29 @@ export async function previewSheetResponse(
       parsedLimit.data,
     );
     return await applyWorkspaceCookie(Response.json({ preview }), cookieId);
+  } catch (error) {
+    const response = userErrorResponse(error, id);
+    if (response) return response;
+    throw error;
+  }
+}
+
+export async function loadSampleSpreadsheetResponse(
+  request: Request,
+): Promise<Response> {
+  const id = requestId();
+  try {
+    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+    const spreadsheet = await getSpreadsheetService().upload({
+      workspaceId: workspace.id,
+      fileName: SAMPLE_SALES_FILE_NAME,
+      bytes: new TextEncoder().encode(SAMPLE_SALES_CSV),
+    });
+    logger.info("spreadsheet.sample_loaded", {
+      workspaceId: workspace.id,
+      spreadsheetId: spreadsheet.id,
+    });
+    return await applyWorkspaceCookie(Response.json({ spreadsheet }), cookieId);
   } catch (error) {
     const response = userErrorResponse(error, id);
     if (response) return response;

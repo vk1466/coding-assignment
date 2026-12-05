@@ -9,4 +9,8 @@ export {
   WorkspaceCookieRequiredError,
   type WorkspaceCookieWriter,
 } from "./types";
-export { readJoinTarget, readWorkspaceCookie } from "./workspace-id";
+export {
+  readJoinTarget,
+  readWorkspaceCookie,
+  workspaceIdFromInput,
+} from "./workspace-id";

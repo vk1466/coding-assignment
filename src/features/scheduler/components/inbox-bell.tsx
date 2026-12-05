@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { readApiError } from "@/lib/http/read-api-error";
 
 import { inboxSnapshotSchema, type InboxView } from "../inbox-view";
 
@@ -23,11 +24,21 @@ function formatWhen(runAt: string, timeZone: string): string {
   }
 }
 
-async function readInbox(): Promise<InboxView | null> {
+async function readInbox(): Promise<
+  { ok: true; data: InboxView } | { ok: false; error: string }
+> {
   const response = await fetch("/api/inbox", { cache: "no-store" });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    return {
+      ok: false,
+      error: await readApiError(response, "Could not load scheduled messages."),
+    };
+  }
   const parsed = inboxSnapshotSchema.safeParse(await response.json());
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) {
+    return { ok: false, error: "Could not load scheduled messages." };
+  }
+  return { ok: true, data: parsed.data };
 }
 
 export function InboxBell() {
@@ -45,19 +56,19 @@ export function InboxBell() {
       try {
         const next = await readInbox();
         if (!active) return;
-        if (!next) {
-          setError("Could not load scheduled messages.");
+        if (!next.ok) {
+          setError(next.error);
           return;
         }
         setError(null);
         if (
           seenUnread.current !== null &&
-          next.unreadCount > seenUnread.current
+          next.data.unreadCount > seenUnread.current
         ) {
           setNotice("New scheduled message");
         }
-        seenUnread.current = next.unreadCount;
-        setSnapshot(next);
+        seenUnread.current = next.data.unreadCount;
+        setSnapshot(next.data);
       } catch {
         if (active) setError("Could not load scheduled messages.");
       }
@@ -112,7 +123,9 @@ export function InboxBell() {
         method: "DELETE",
       });
       if (!response.ok) {
-        setError("Could not cancel that message.");
+        setError(
+          await readApiError(response, "Could not cancel that message."),
+        );
         return;
       }
       setSnapshot((current) =>
@@ -164,9 +177,22 @@ export function InboxBell() {
         </p>
       ) : null}
       {open ? (
-        <div className="bg-popover text-popover-foreground absolute top-9 right-0 z-10 flex max-h-80 w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md">
+        <button
+          type="button"
+          aria-label="Close scheduled messages"
+          className="fixed inset-0 z-10 cursor-default"
+          onClick={() => {
+            setOpen(false);
+          }}
+        />
+      ) : null}
+      {open ? (
+        <div className="bg-popover text-popover-foreground absolute top-9 right-0 z-20 flex max-h-80 w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md">
           <section className="flex flex-col gap-2">
             <h2 className="text-xs font-medium">Delivered</h2>
+            {!snapshot && !error ? (
+              <p className="text-muted-foreground text-xs">Loading messages…</p>
+            ) : null}
             {snapshot && snapshot.delivered.length > 0 ? (
               snapshot.delivered.map((message) => (
                 <article key={message.id} className="flex flex-col gap-1">
@@ -176,11 +202,11 @@ export function InboxBell() {
                   <p className="text-sm whitespace-pre-wrap">{message.body}</p>
                 </article>
               ))
-            ) : (
+            ) : snapshot ? (
               <p className="text-muted-foreground text-xs">
                 Nothing delivered yet.
               </p>
-            )}
+            ) : null}
           </section>
           <section className="flex flex-col gap-2 border-t pt-2">
             <h2 className="text-xs font-medium">Upcoming</h2>
@@ -213,11 +239,11 @@ export function InboxBell() {
                   ) : null}
                 </article>
               ))
-            ) : (
+            ) : snapshot ? (
               <p className="text-muted-foreground text-xs">
                 No upcoming messages.
               </p>
-            )}
+            ) : null}
           </section>
           {error ? (
             <p role="alert" className="text-destructive text-xs">
