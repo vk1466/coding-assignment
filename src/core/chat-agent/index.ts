@@ -1,4 +1,4 @@
-import { createDecisionMaker } from "@/core/decisions";
+import { createDecisionMaker } from "@/core/decisions/decision-maker-factory";
 import { getAiGatewayClient } from "@/lib/clients/ai-gateway";
 
 import { type ChatAgent, createChatAgent } from "./chat-agent";

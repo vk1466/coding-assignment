@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createChannelRegistry,
-  WebInboxNotifier,
-} from "@/features/scheduler/channel-notifier";
+import { createChannelRegistry } from "@/core/channel-notifier";
 import { MemorySchedulerRepository } from "@/features/scheduler/data/memory-scheduler-repository";
 import {
   deliverDueScheduledMessageOrFail,
@@ -13,6 +10,7 @@ import { SchedulerUserError } from "@/features/scheduler/errors";
 import { WorkflowMessageScheduler } from "@/features/scheduler/message-scheduler";
 import type { ScheduledDeliveryStarter } from "@/features/scheduler/scheduled-delivery-starter";
 import type { ScheduledMessage } from "@/features/scheduler/types";
+import { WebInboxNotifier } from "@/features/scheduler/web-inbox-notifier";
 
 const NOW = new Date("2026-12-05T20:00:00.000Z");
 

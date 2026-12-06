@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { ChannelRegistry } from "./channel-notifier";
+import type { ChannelRegistry } from "@/core/channel-notifier";
+
 import {
   type DeliveredMessageRepository,
   DrizzleDeliveredMessageRepository,

@@ -1,6 +1,6 @@
+import type { ChannelRegistry } from "@/core/channel-notifier";
 import { errorDetail, logger, metrics } from "@/lib/observability";
 
-import type { ChannelRegistry } from "./channel-notifier";
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import {
   deliveryFailureNotice,

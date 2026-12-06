@@ -2,10 +2,7 @@
 
 import { Streamdown } from "streamdown";
 
-import {
-  formatDecisionBadge,
-  parseDecisionBadge,
-} from "@/core/decisions/decision-view";
+import { formatDecisionBadge, parseDecisionBadge } from "@/core/decisions";
 import { isRecord } from "@/lib/type-guards";
 import { cn } from "@/lib/utils";
 

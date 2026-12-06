@@ -1,6 +1,6 @@
+import { createChannelRegistry } from "@/core/channel-notifier";
 import { registerDecisionSheetCatalog } from "@/core/decisions";
 import {
-  createChannelRegistry,
   registerChannelRegistry,
   registerSchedulerChatTools,
   WebInboxNotifier,

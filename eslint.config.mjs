@@ -53,6 +53,10 @@ const vendorSdkRestrictedPaths = [
     name: "workflow",
     message: "Import Vercel Workflow only via src/lib/clients/workflow.",
   },
+  {
+    name: "xlsx",
+    message: "Import SheetJS only via src/lib/clients/xlsx.",
+  },
 ];
 
 const eslintConfig = defineConfig([

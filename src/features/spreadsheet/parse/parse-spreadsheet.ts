@@ -1,4 +1,8 @@
-import * as XLSX from "xlsx";
+import {
+  readWorkbookBytes,
+  readWorkbookText,
+  type WorkbookRows,
+} from "@/lib/clients/xlsx";
 
 import { SpreadsheetUserError } from "../errors";
 import { SPREADSHEET_LIMITS, type SpreadsheetLimits } from "../limits";
@@ -72,16 +76,11 @@ function csvText(bytes: Uint8Array, fileName: string): string {
   return text;
 }
 
-function readWorkbook(fileName: string, bytes: Uint8Array): XLSX.WorkBook {
+function readWorkbook(fileName: string, bytes: Uint8Array): WorkbookRows {
   const csv = fileName.toLowerCase().endsWith(".csv");
   try {
-    if (csv) {
-      return XLSX.read(csvText(bytes, fileName), {
-        type: "string",
-        cellDates: true,
-      });
-    }
-    return XLSX.read(bytes, { type: "array", cellDates: true });
+    if (csv) return readWorkbookText(csvText(bytes, fileName));
+    return readWorkbookBytes(bytes);
   } catch (error) {
     if (error instanceof SpreadsheetUserError) throw error;
     throw parseFailure(fileName);
@@ -149,16 +148,9 @@ function parseWorkbook(
   const workbook = readWorkbook(input.fileName, input.bytes);
 
   const sheets: ParsedSheet[] = [];
-  const names = workbook.SheetNames;
+  const names = workbook.sheetNames;
   for (const name of names) {
-    const sheet = workbook.Sheets[name];
-    if (!sheet) continue;
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-      header: 1,
-      raw: true,
-      defval: null,
-      blankrows: false,
-    });
+    const matrix = workbook.rows(name);
     const parsed = parseMatrix(
       matrix,
       sheetLabel(input.fileName, name, names.length === 1),

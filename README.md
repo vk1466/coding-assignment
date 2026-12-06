@@ -8,7 +8,7 @@ Web chatbot on Vercel. It answers questions about a spreadsheet in your workspac
 
 - Upload a CSV or XLSX, or load the sample sales sheet, and ask questions. Answers come from read-only SQL over that workspace's sheets.
 - Schedule a one-time reminder, or a question to answer when it is due ("in 2 minutes", "at 9am tomorrow"). Vercel Workflow sleeps until then. If the question or the delivery fails, the job is marked failed and the inbox gets a short explanation.
-- Share `/w/<workspaceId>`. Another browser with that link sees the same sheets and inbox. The chat transcript stays in the tab.
+- Share `/w/<workspaceId>`. Another browser with that link sees the same sheets and inbox. The on-screen transcript stays in the tab. The model uses the last 20 stored turns for that workspace.
 
 ## Architecture
 
@@ -28,7 +28,7 @@ flowchart LR
   notifier --> teams
 ```
 
-Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. The assistant checks columns and values before it asks. It asks at most one clarifying question, with short lettered options, and only when the data cannot decide. A follow-up such as "B" or "option B" uses the conversation so far. On Teams that history is the last 20 messages for the chat. Unsupported requests get a plain refusal. A missing measure such as profit is named and not invented. The query tools stay available so a filter word that is not a column can still be answered from the closest data. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
+Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. The assistant checks columns and values before it asks. It asks at most one clarifying question, with short lettered options, and only when the data cannot decide. A follow-up such as "B" or "option B" uses the conversation so far. That history is the last 20 stored messages: the workspace on the web, or the Teams conversation. Unsupported requests get a plain refusal. A missing measure such as profit is named and not invented. The query tools stay available so a filter word that is not a column can still be answered from the closest data. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
 
 ## Design choices
 
@@ -37,7 +37,7 @@ Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalit
 - **Read-only SQL.** `querySheets` allows one `SELECT` or `WITH` against the workspace's sheet tables, inside a read-only transaction with a statement timeout and a row cap.
 - **Workflow, not cron.** Delivery is a durable `sleep` until `runAt`, then a step that re-reads the row so a canceled job does not send. Hobby cron is daily-only, which is why this is not a cron.
 - **Observability.** Structured logs, metrics, and traces share one module. User-facing failures include a request id. No raw `console.log`.
-- **Channels.** `ChatContext.channel` is `web` or `teams`. `ChannelNotifier` registers the web inbox and Teams. A Teams schedule stores the conversation reference on `target`.
+- **Channels.** `ChatContext.channel` is `web` or `teams`. The `ChannelNotifier` port lives in core. Wiring registers the web inbox and Teams notifiers. A Teams schedule stores the conversation reference on `target`.
 
 ## Microsoft Teams
 
@@ -53,7 +53,7 @@ Send a CSV in the personal chat to add it to the linked workspace. The bot calls
 
 In a channel or group chat, @mention Bubblegum. The adapter keeps subscription state in memory, which is enough for one reply per message. A production bot would move that state to Redis or Postgres so locks survive another instance.
 
-Each Teams conversation keeps its last 20 messages in Postgres (`conversation_messages`, keyed by channel and conversation id). The agent sees that thread on the next turn. The website transcript stays in the browser tab. Unlinking a chat does not delete those rows yet.
+Each Teams conversation keeps its last 20 messages in Postgres (`conversation_messages`, keyed by channel and conversation id). The website does the same for the workspace id. The agent sees that thread on the next turn. The on-screen website transcript stays in the browser tab. Unlinking a chat does not delete those rows yet.
 
 ## Local setup
 
@@ -82,8 +82,15 @@ Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm d
 - One-time schedules only, at most 30 days out. No repeating messages.
 - Uploads: CSV and XLSX. 4 MB per file, 50,000 rows and 50 columns per sheet, 10 files and 200,000 rows per workspace.
 - Queries return at most 200 rows.
-- Web chat history stays in the browser tab. Teams stores the last 20 messages for that conversation.
+- The on-screen web transcript stays in the browser tab. The model stores the last 20 messages per workspace on the web and per Teams conversation.
 - No login and no roles. Teams delivery is the linked conversation only; the website inbox does not post into Teams.
+
+## Upgrade path
+
+These two seams were left as they are on purpose.
+
+- **Teams ingress.** A thin Teams adapter, or one shared channel ingress, would own wiring so `handleTeamsWebhook` does not import the conversation, spreadsheet, and workspace features and the chat agent directly. The handler would only parse the transport event and call that ingress.
+- **Spreadsheet repository.** Split `spreadsheet-repository` into persistence (DDL, bulk load, catalog) and guarded query execution. They still live in one repository.
 
 ## What I'd do next
 

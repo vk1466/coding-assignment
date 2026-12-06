@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
-import * as XLSX from "xlsx";
 
 import { SpreadsheetUserError } from "@/features/spreadsheet/errors";
 import { parseSpreadsheet } from "@/features/spreadsheet/parse/parse-spreadsheet";
+import { workbookFileBytes } from "@/lib/clients/xlsx";
 
 function csv(text: string, fileName = "data.csv") {
   return parseSpreadsheet({
@@ -36,27 +36,28 @@ describe("parseSpreadsheet", () => {
   });
 
   it("parses every tab of an xlsx workbook", () => {
-    const sales = XLSX.utils.aoa_to_sheet([
-      ["Order ID", "Region", "Amount", "Closed", "Sold On"],
-      [1001, "North", 19.5, true, new Date(Date.UTC(2024, 0, 15))],
-      [1002, "South", 40, false, new Date(Date.UTC(2024, 1, 2))],
+    const bytes = workbookFileBytes([
+      {
+        name: "Sales",
+        rows: [
+          ["Order ID", "Region", "Amount", "Closed", "Sold On"],
+          [1001, "North", 19.5, true, new Date(Date.UTC(2024, 0, 15))],
+          [1002, "South", 40, false, new Date(Date.UTC(2024, 1, 2))],
+        ],
+      },
+      {
+        name: "Targets",
+        rows: [
+          ["Region", "Year", "Target"],
+          ["North", 2024, 1200],
+          ["South", 2024, 900],
+        ],
+      },
     ]);
-    const targets = XLSX.utils.aoa_to_sheet([
-      ["Region", "Year", "Target"],
-      ["North", 2024, 1200],
-      ["South", 2024, 900],
-    ]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sales, "Sales");
-    XLSX.utils.book_append_sheet(workbook, targets, "Targets");
-    const bytes = XLSX.write(workbook, {
-      type: "buffer",
-      bookType: "xlsx",
-    }) as Buffer;
 
     const parsed = parseSpreadsheet({
       fileName: "multi-tab.xlsx",
-      bytes: new Uint8Array(bytes),
+      bytes,
     });
 
     expect(parsed.sheets.map((sheet) => sheet.sheetName)).toEqual([

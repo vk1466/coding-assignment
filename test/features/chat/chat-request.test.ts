@@ -16,7 +16,33 @@ describe("parseChatRequestBody", () => {
     if (result.ok) {
       expect(result.messages).toHaveLength(1);
       expect(result.messages[0]?.role).toBe("user");
+      expect(result.userText).toBe("hello");
+      expect(result.regenerate).toBe(false);
       expect(result.timeZone).toBeUndefined();
+    }
+  });
+
+  it("marks a regenerate request and keeps the latest user text", async () => {
+    const result = await parseChatRequestBody({
+      trigger: "regenerate-message",
+      messages: [
+        { id: "m-1", role: "user", parts: [{ type: "text", text: "totals" }] },
+        {
+          id: "m-2",
+          role: "assistant",
+          parts: [{ type: "text", text: "old" }],
+        },
+        {
+          id: "m-3",
+          role: "user",
+          parts: [{ type: "text", text: " totals " }],
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.regenerate).toBe(true);
+      expect(result.userText).toBe("totals");
     }
   });
 

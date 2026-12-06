@@ -1,4 +1,3 @@
-export { createChannelRegistry, WebInboxNotifier } from "./channel-notifier";
 export { InboxBell } from "./components/inbox-bell";
 export { registerSchedulerChatTools } from "./register-chat-tools";
 export {
@@ -10,3 +9,4 @@ export {
   deliverDueScheduledMessage,
   registerChannelRegistry,
 } from "./scheduler-factory";
+export { WebInboxNotifier } from "./web-inbox-notifier";

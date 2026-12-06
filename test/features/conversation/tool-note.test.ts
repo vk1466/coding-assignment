@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toolNoteFromResults } from "@/features/conversation/tool-note";
+import { toolNoteFromResults } from "@/core/conversation/tool-note";
 
 describe("toolNoteFromResults", () => {
   it("uses the supplied summary", () => {
