@@ -26,8 +26,10 @@ import {
 
 import { acceptTeamsUpload } from "./accept-teams-upload";
 import { answerTeamsTurn } from "./answer-teams-turn";
+import { parseTeamsCommand } from "./commands";
 import { resolveTeamsTurn } from "./resolve-teams-turn";
 import { getTeamsConversationRepository } from "./teams-factory";
+import type { TeamsListedSheet } from "./teams-replies";
 
 function requestId(): string {
   return getRequestContext()?.requestId ?? crypto.randomUUID();
@@ -54,6 +56,25 @@ async function postFailure(
 
 async function openWorkspace(): Promise<{ id: string }> {
   return createWorkspace(getWorkspaceRepository());
+}
+
+function recordCommand(id: string, name: string, outcome: string): void {
+  logger.info("teams.command", { requestId: id, name, outcome });
+  metrics.increment("teams.command", 1, { name, outcome });
+}
+
+async function listWorkspaceSheets(
+  workspaceId: string,
+): Promise<TeamsListedSheet[]> {
+  const files = await getSpreadsheetService().listSpreadsheets(workspaceId);
+  return files.flatMap((file) =>
+    file.sheets.map((sheet) => ({
+      fileName: file.fileName,
+      sheetName: sheet.sheetName,
+      rowCount: sheet.rowCount,
+      columnCount: sheet.columnCount,
+    })),
+  );
 }
 
 async function downloadUpload(file: {
@@ -118,19 +139,25 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       existing,
       conversation: session.target,
       workspaces: getWorkspaceRepository(),
-      sheetNames: (workspaceId) =>
-        getSpreadsheetService().listSheetNames(workspaceId),
+      sheets: listWorkspaceSheets,
       teamsConversations,
       createWorkspace: openWorkspace,
     });
   } catch (error) {
     const detail = errorDetail(error);
+    const parsed = parseTeamsCommand(session.text);
+    if (parsed.type !== "none") {
+      recordCommand(id, parsed.type, "error");
+    }
     logger.error("teams.command.failed", {
       requestId: id,
       error: { message: detail },
     });
     await postFailure(session, id);
     return;
+  }
+  if (turn.action === "reply" && turn.command) {
+    recordCommand(id, turn.command.name, turn.command.outcome);
   }
   logger.info("teams.message", {
     requestId: id,

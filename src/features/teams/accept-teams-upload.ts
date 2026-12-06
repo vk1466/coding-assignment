@@ -52,7 +52,7 @@ function uploadErrorText(error: unknown): string | null {
 
 function withWorkspace(text: string, createdId: string | null): string {
   if (!createdId) return text;
-  return `${createdWorkspaceMessage(createdId, null, "")}\n\n${text}`;
+  return `${createdWorkspaceMessage(createdId)}\n\n${text}`;
 }
 
 /**

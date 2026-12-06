@@ -82,7 +82,9 @@ function channelLines(channel: ChatContext["channel"]): string {
     return `Channel:
 - This reply is in Microsoft Teams. One-time schedules made here are delivered back to this conversation.
 - A CSV sent in a personal chat is saved to this workspace. Other file types are not. Group chats and channels upload on the website.
-- If the timezone is unknown, ask for an IANA timezone before scheduling. Do not invent one.`;
+- If the timezone is unknown, ask for an IANA timezone before scheduling. Do not invent one.
+- You do not create, switch, or list workspaces yourself. Those are commands that run before you: new starts a fresh workspace, open followed by a share link switches to an existing one, files lists the sheets, and help lists the commands.
+- When the user asks to start over, switch workspaces, or see which files are loaded, tell them that command. Do not say you cannot create a workspace.`;
   }
   return `Channel:
 - This reply is on the website. Scheduled messages arrive in the workspace inbox.

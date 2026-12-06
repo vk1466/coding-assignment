@@ -125,8 +125,8 @@ describe("acceptTeamsUpload", () => {
       expect.objectContaining({ workspaceId: "created-workspace" }),
     );
     expect(text).toContain("Created a workspace.");
-    expect(text).toContain("Workspace id: created-workspace");
     expect(text).toContain("/w/created-workspace");
+    expect(text).not.toContain("Workspace id:");
     expect(text).toContain("sales: 4 rows, 3 columns");
   });
 
