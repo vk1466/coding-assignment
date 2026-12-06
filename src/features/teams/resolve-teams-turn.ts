@@ -2,6 +2,7 @@ import { isWorkspaceId, workspaceIdFromInput } from "@/core/workspace";
 
 import { parseTeamsCommand } from "./commands";
 import {
+  createdWorkspaceMessage,
   invalidWorkspaceMessage,
   linkedMessage,
   linkUsageMessage,
@@ -9,7 +10,6 @@ import {
   statusMessage,
   unlinkedAckMessage,
   unlinkedMessage,
-  uploadMessage,
 } from "./messages";
 import type {
   TeamsConversationLink,
@@ -24,7 +24,6 @@ export type TeamsTurnResult =
 
 export interface TeamsTurnInput {
   text: string;
-  hasFiles: boolean;
   existing: TeamsConversationLink | null;
   conversation: TeamsConversationTarget;
   workspaces: {
@@ -32,19 +31,32 @@ export interface TeamsTurnInput {
   };
   sheetNames(workspaceId: string): Promise<string[]>;
   links: TeamsConversationRepository;
+  createWorkspace: () => Promise<{ id: string }>;
   now?: Date;
 }
 
-/** Commands, file replies, and whether this conversation may call the agent. */
+/** Commands, and whether this conversation may call the agent. */
 export async function resolveTeamsTurn(
   input: TeamsTurnInput,
 ): Promise<TeamsTurnResult> {
-  const workspaceId = input.existing?.workspaceId ?? null;
-  if (input.hasFiles) {
-    return { action: "reply", text: uploadMessage(workspaceId) };
+  const command = parseTeamsCommand(input.text);
+  if (command.type === "new") {
+    const created = await input.createWorkspace();
+    await input.links.link({
+      ...input.conversation,
+      workspaceId: created.id,
+      linkedAt: input.now ?? new Date(),
+    });
+    return {
+      action: "reply",
+      text: createdWorkspaceMessage(
+        created.id,
+        input.existing?.workspaceId ?? null,
+        command.name,
+      ),
+    };
   }
 
-  const command = parseTeamsCommand(input.text);
   if (command.type === "link") {
     if (!command.workspace) {
       return { action: "reply", text: linkUsageMessage() };

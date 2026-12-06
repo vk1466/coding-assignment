@@ -15,6 +15,13 @@ import {
 import { env } from "@/lib/config/env";
 import { logger } from "@/lib/observability";
 
+import {
+  type TeamsChatScope,
+  teamsChatScope,
+  type TeamsInboundFile,
+  teamsInboundFiles,
+} from "./teams-files";
+
 /** Conversation reference stored on a Teams schedule and on the link row. */
 export interface TeamsConversationAddress {
   serviceUrl: string;
@@ -25,7 +32,8 @@ export interface TeamsConversationAddress {
 
 export interface TeamsReplySession {
   text: string;
-  hasFiles: boolean;
+  scope: TeamsChatScope;
+  files: TeamsInboundFile[];
   userId?: string;
   target: TeamsConversationAddress;
   startTyping(): Promise<void>;
@@ -139,7 +147,8 @@ async function onIncoming(thread: Thread, message: Message): Promise<void> {
   }
   await handler({
     text: message.text,
-    hasFiles: message.attachments.length > 0,
+    scope: teamsChatScope(thread.id, message.raw),
+    files: teamsInboundFiles(message.raw),
     ...(message.author.userId === "unknown"
       ? {}
       : { userId: message.author.userId }),

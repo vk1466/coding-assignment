@@ -8,13 +8,12 @@ export function unlinkedMessage(): string {
   return [
     "This chat is not linked to a workspace yet.",
     "",
-    `Open ${PUBLIC_APP_ORIGIN} and copy the workspace address from the browser. It looks like /w/<id>.`,
+    "Send new to create one, or new followed by a name.",
+    `To use a workspace that already exists, open ${PUBLIC_APP_ORIGIN} and copy the address. It looks like /w/<id>.`,
+    "Then send link with that id or share link.",
     "",
-    "Then send:",
-    "link <workspace id or share link>",
-    "",
-    "Commands: link, unlink, help, status.",
-    "In a channel or group chat, @mention Bubblegum.",
+    "Commands: new [name], link <id or share link>, unlink, help, status.",
+    "In a 1:1 chat, send a CSV to upload it. In a channel or group chat, @mention Bubblegum.",
   ].join("\n");
 }
 
@@ -52,8 +51,8 @@ export function statusMessage(
     `Sheets: ${sheets}`,
     `Website: ${workspacePageUrl(workspaceId)}`,
     "",
-    "Commands: link <id or share link>, unlink, help, status.",
-    "Uploads stay on the website.",
+    "Commands: new [name], link <id or share link>, unlink, help, status.",
+    "In a 1:1 chat, send a CSV to add it to this workspace.",
   ].join("\n");
 }
 
@@ -61,7 +60,45 @@ export function unlinkedAckMessage(): string {
   return "Unlinked. This chat is no longer connected to a workspace.";
 }
 
-export function uploadMessage(workspaceId: string | null): string {
+export function createdWorkspaceMessage(
+  workspaceId: string,
+  switchedFrom: string | null,
+  name: string,
+): string {
+  const label = name.replace(/\s+/g, " ").trim().slice(0, 80);
+  const named = label.length > 0 ? ` (${label})` : "";
+  const lead = switchedFrom
+    ? `Switched this chat from ${switchedFrom} to a new workspace${named}.`
+    : `Created a workspace${named}.`;
+  return [
+    lead,
+    `Workspace id: ${workspaceId}`,
+    `Website: ${workspacePageUrl(workspaceId)}`,
+  ].join("\n");
+}
+
+export function uploadedCsvMessage(
+  fileName: string,
+  sheets: { sheetName: string; rowCount: number; columnCount: number }[],
+): string {
+  const lines = [`Uploaded ${fileName}.`];
+  for (const sheet of sheets) {
+    lines.push(
+      `${sheet.sheetName}: ${sheet.rowCount.toLocaleString("en-US")} rows, ${sheet.columnCount.toLocaleString("en-US")} columns`,
+    );
+  }
+  return lines.join("\n");
+}
+
+export function nonCsvFileMessage(): string {
+  return "Send a .csv file. Other file types are not uploaded in Teams. Use the website for Excel workbooks.";
+}
+
+export function missingDownloadMessage(): string {
+  return "This file has no download link. Send the CSV directly in this 1:1 chat.";
+}
+
+export function groupFileMessage(workspaceId: string | null): string {
   const url = workspaceId ? workspacePageUrl(workspaceId) : PUBLIC_APP_ORIGIN;
-  return `Uploads are done on the website, not in Teams. Add a CSV or XLSX here: ${url}`;
+  return `CSV uploads work in a 1:1 chat with Bubblegum, or on the website: ${url}`;
 }

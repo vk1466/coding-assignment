@@ -14,7 +14,7 @@ Upload already marks columns `text` in `inferColumnType`. A new `Embedder` on th
 
 ## 2. Microsoft Teams channel — shipped
 
-Built. See the Microsoft Teams section in the README. A conversation links to one workspace. Scheduled messages from that conversation are posted back to Teams.
+Built. See the Microsoft Teams section in the README. A personal chat can create a workspace with `new`, link an existing one, upload a CSV, and receive scheduled messages. Group and channel file links are not downloaded yet (see item 11).
 
 ## 3. Microsoft login (Entra ID) and per-user access — M
 
@@ -63,6 +63,10 @@ The bell updates when a message arrives, without a timer. Email is an extra way 
 Accept workbooks past the 4 MB request cap and the per-sheet row cap without blocking the upload request.
 
 The browser uploads the file directly to Blob. A background workflow step parses it. The spreadsheet service still owns parse, and the repository still writes `sheet_data` tables. The UI shows the sheet as in progress until the step finishes. `SPREADSHEET_LIMITS` stay on the request path until that ships; the byte and row caps rise once parsing leaves the request.
+
+## 11. Group and channel CSV uploads — S
+
+A file in a group chat or channel arrives as a Microsoft Graph link, not the personal-chat `file.download.info` URL. Download it through the Teams client's Graph file fetch, then call the same `SpreadsheetService.upload`. Personal chats already upload CSV.
 
 ## Also
 

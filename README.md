@@ -41,15 +41,15 @@ Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalit
 
 ## Microsoft Teams
 
-The bot is a single-tenant Teams app. The Vercel Chat SDK Teams adapter validates each Bot Framework JWT on `POST /api/teams/messages`. Personal chats and @mentions in a group chat or team go to the same `ChatAgent` as the website. A conversation stays silent about sheet data until someone links a workspace.
+The bot is a single-tenant Teams app. The Vercel Chat SDK Teams adapter validates each Bot Framework JWT on `POST /api/teams/messages`. Personal chats and @mentions in a group chat or team go to the same `ChatAgent` as the website. A conversation stays silent about sheet data until it has a workspace.
 
 1. In the Teams Developer Portal, register a single-tenant bot. Messaging endpoint: `https://coding-assignment-topaz.vercel.app/api/teams/messages`.
 2. Set `TEAMS_BOT_APP_ID`, `TEAMS_BOT_TENANT_ID`, and `TEAMS_BOT_APP_PASSWORD` (the client secret) on Vercel for production and preview. Names are mapped in the Teams client. Do not commit the secret.
 3. Package the app: `TEAMS_BOT_APP_ID=<app id> pnpm teams:package` or `pnpm teams:package -- --app-id <app id>`. That writes `teams-app/dist/bubblegum-chatbot.zip` with the app id filled in.
-4. In Teams: Apps > Manage your apps > Upload an app > Upload a custom app, and choose that zip.
-5. In the chat, send `link` with the workspace id or the `/w/<id>` share link from the website. `help` or `status` shows the linked workspace and sheet names. `unlink` disconnects the chat.
+4. In Teams: Apps > Manage your apps > Upload an app > Upload a custom app, and choose that zip. After a manifest change, upload the new zip again in the Developer Portal.
+5. In a personal chat, send `new` or `new <name>` to create a workspace and link this chat. The reply includes the workspace id and the website share link. If the chat was already linked, it switches to the new one. `link` with an existing id or `/w/<id>` share link still works. `help` or `status` shows the linked workspace and sheet names. `unlink` disconnects the chat.
 
-Uploads stay on the website. A file sent in Teams gets a link back to the workspace page. One-time schedules made in that chat are delivered back to the same Teams conversation. If the question or the post fails, the job is marked failed and the website inbox gets the same short note as a web schedule.
+Send a CSV in the personal chat to add it to the linked workspace. The bot calls the same upload path as the website, including the 4 MB, 50,000-row, 50-column, 10-file, and 200,000-row limits. If no workspace is linked, it creates one and says so. Other file types get a short refusal. In a group chat or channel, file uploads are refused: use the 1:1 chat or the website. One-time schedules made in a linked chat are delivered back to that Teams conversation. If the question or the post fails, the job is marked failed and the website inbox gets the same short note as a web schedule.
 
 In a channel or group chat, @mention Bubblegum. The adapter keeps subscription state in memory, which is enough for one reply per message. A production bot would move that state to Redis or Postgres so locks survive another instance.
 

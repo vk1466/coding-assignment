@@ -39,11 +39,10 @@ class MemoryLinks implements TeamsConversationRepository {
 function input(
   links: MemoryLinks,
   text: string,
-  extras?: { hasFiles?: boolean; sheets?: string[] },
+  extras?: { sheets?: string[] },
 ) {
   return {
     text,
-    hasFiles: extras?.hasFiles ?? false,
     existing: links.row,
     conversation,
     workspaces: {
@@ -52,6 +51,8 @@ function input(
     },
     sheetNames: () => Promise.resolve(extras?.sheets ?? ["sales", "inventory"]),
     links,
+    createWorkspace: (): Promise<{ id: string }> =>
+      Promise.reject(new Error("createWorkspace was not expected")),
     now: NOW,
   };
 }
@@ -134,16 +135,37 @@ describe("resolveTeamsTurn", () => {
     expect(again.action).toBe("reply");
   });
 
-  it("sends file uploads to the website instead of the agent", async () => {
+  it("creates a workspace with new and switches when one is already linked", async () => {
     const links = new MemoryLinks();
-    await resolveTeamsTurn(input(links, `link ${WORKSPACE_ID}`));
-    const turn = await resolveTeamsTurn(
-      input(links, "please add this", { hasFiles: true }),
-    );
-    expect(turn.action).toBe("reply");
-    if (turn.action === "reply") {
-      expect(turn.text).toContain("Uploads are done on the website");
-      expect(turn.text).toContain(`/w/${WORKSPACE_ID}`);
+    const created = await resolveTeamsTurn({
+      ...input(links, "new Sales"),
+      createWorkspace: () => Promise.resolve({ id: "created-workspace-1" }),
+    });
+    expect(created.action).toBe("reply");
+    if (created.action === "reply") {
+      expect(created.text).toContain("Created a workspace (Sales)");
+      expect(created.text).toContain("Workspace id: created-workspace-1");
+      expect(created.text).toContain("/w/created-workspace-1");
+      expect(created.text).not.toContain("Switched");
     }
+    expect(links.row).toMatchObject({
+      ...conversation,
+      workspaceId: "created-workspace-1",
+      linkedAt: NOW,
+    });
+
+    const switched = await resolveTeamsTurn({
+      ...input(links, "NEW"),
+      createWorkspace: () => Promise.resolve({ id: "created-workspace-2" }),
+    });
+    expect(switched.action).toBe("reply");
+    if (switched.action === "reply") {
+      expect(switched.text).toContain(
+        "Switched this chat from created-workspace-1",
+      );
+      expect(switched.text).toContain("Workspace id: created-workspace-2");
+      expect(switched.text).toContain("/w/created-workspace-2");
+    }
+    expect(links.row?.workspaceId).toBe("created-workspace-2");
   });
 });

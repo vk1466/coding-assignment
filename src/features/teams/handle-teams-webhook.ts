@@ -5,17 +5,24 @@ import { after } from "next/server";
 import { getChatAgent } from "@/core/chat-agent";
 import { registerSchedulerChatTools } from "@/features/scheduler";
 import {
+  fileTooLargeMessage,
+  getSpreadsheetService,
   listWorkspaceSheetNames,
   registerSpreadsheetChatTools,
+  SPREADSHEET_LIMITS,
+  SpreadsheetUserError,
 } from "@/features/spreadsheet";
-import { getWorkspaceRepository } from "@/features/workspace";
+import { createWorkspace, getWorkspaceRepository } from "@/features/workspace";
 import {
+  downloadTeamsFile,
   receiveTeamsWebhook,
   setTeamsIncomingHandler,
+  TeamsFileTooLargeError,
   type TeamsReplySession,
 } from "@/lib/clients/teams";
 import { getRequestContext, logger, metrics } from "@/lib/observability";
 
+import { acceptTeamsUpload } from "./accept-teams-upload";
 import { resolveTeamsTurn } from "./resolve-teams-turn";
 import { getTeamsConversationRepository } from "./teams-factory";
 
@@ -30,21 +37,101 @@ function failureReply(id: string): string {
   return `Something went wrong while answering. Request id: ${id}`;
 }
 
+async function postFailure(
+  session: TeamsReplySession,
+  id: string,
+): Promise<void> {
+  try {
+    await session.postMarkdown(failureReply(id));
+  } catch (postError) {
+    const postDetail =
+      postError instanceof Error ? postError.message : "unknown";
+    logger.error("teams.reply.failed", {
+      requestId: id,
+      error: { message: postDetail },
+    });
+  }
+}
+
+async function openWorkspace(): Promise<{ id: string }> {
+  return createWorkspace(getWorkspaceRepository());
+}
+
+async function downloadUpload(file: {
+  downloadUrl: string;
+}): Promise<Uint8Array> {
+  try {
+    return await downloadTeamsFile({
+      downloadUrl: file.downloadUrl,
+      maxBytes: SPREADSHEET_LIMITS.maxBytes,
+    });
+  } catch (error) {
+    if (error instanceof TeamsFileTooLargeError) {
+      throw new SpreadsheetUserError(
+        fileTooLargeMessage(error.byteLength),
+        400,
+      );
+    }
+    throw error;
+  }
+}
+
 async function handleIncoming(session: TeamsReplySession): Promise<void> {
   const id = requestId();
   const links = getTeamsConversationRepository();
   const existing = await links.findByConversationId(
     session.target.conversationId,
   );
-  const turn = await resolveTeamsTurn({
-    text: session.text,
-    hasFiles: session.hasFiles,
-    existing,
-    conversation: session.target,
-    workspaces: getWorkspaceRepository(),
-    sheetNames: listWorkspaceSheetNames,
-    links,
-  });
+  if (session.files.length > 0) {
+    logger.info("teams.message", {
+      requestId: id,
+      action: "upload",
+      linked: Boolean(existing),
+      scope: session.scope,
+    });
+    metrics.increment("teams.messages", 1, { action: "upload" });
+    try {
+      const text = await acceptTeamsUpload({
+        scope: session.scope,
+        files: session.files,
+        existing,
+        conversation: session.target,
+        links,
+        createWorkspace: openWorkspace,
+        download: downloadUpload,
+        upload: (file) => getSpreadsheetService().upload(file),
+      });
+      await session.postMarkdown(text);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "unknown";
+      logger.error("teams.upload.failed", {
+        requestId: id,
+        error: { message: detail },
+      });
+      await postFailure(session, id);
+    }
+    return;
+  }
+  let turn: Awaited<ReturnType<typeof resolveTeamsTurn>>;
+  try {
+    turn = await resolveTeamsTurn({
+      text: session.text,
+      existing,
+      conversation: session.target,
+      workspaces: getWorkspaceRepository(),
+      sheetNames: listWorkspaceSheetNames,
+      links,
+      createWorkspace: openWorkspace,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown";
+    logger.error("teams.command.failed", {
+      requestId: id,
+      error: { message: detail },
+    });
+    await postFailure(session, id);
+    return;
+  }
   logger.info("teams.message", {
     requestId: id,
     action: turn.action,
@@ -87,16 +174,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       requestId: id,
       error: { message: detail },
     });
-    try {
-      await session.postMarkdown(failureReply(id));
-    } catch (postError) {
-      const postDetail =
-        postError instanceof Error ? postError.message : "unknown";
-      logger.error("teams.reply.failed", {
-        requestId: id,
-        error: { message: postDetail },
-      });
-    }
+    await postFailure(session, id);
   }
 }
 

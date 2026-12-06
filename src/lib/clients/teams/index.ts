@@ -8,3 +8,10 @@ export {
   type TeamsIncomingHandler,
   type TeamsReplySession,
 } from "./teams-client";
+export {
+  downloadTeamsFile,
+  type TeamsChatScope,
+  TeamsFileDownloadError,
+  TeamsFileTooLargeError,
+  type TeamsInboundFile,
+} from "./teams-files";

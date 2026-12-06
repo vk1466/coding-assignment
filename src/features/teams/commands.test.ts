@@ -13,6 +13,15 @@ describe("parseTeamsCommand", () => {
     expect(parseTeamsCommand("Unlink")).toEqual({ type: "unlink" });
     expect(parseTeamsCommand("help")).toEqual({ type: "help" });
     expect(parseTeamsCommand("STATUS")).toEqual({ type: "help" });
+    expect(parseTeamsCommand("<at>Bubblegum</at> new Sales")).toEqual({
+      type: "new",
+      name: "Sales",
+    });
+    expect(parseTeamsCommand("NEW")).toEqual({ type: "new", name: "" });
+    expect(parseTeamsCommand("new Q4 pipeline")).toEqual({
+      type: "new",
+      name: "Q4 pipeline",
+    });
   });
 
   it("keeps a share link and does not treat a sentence as a command", () => {

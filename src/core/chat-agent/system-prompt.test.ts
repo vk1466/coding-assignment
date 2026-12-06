@@ -67,7 +67,9 @@ describe("buildSystemPrompt", () => {
     });
     expect(prompt).toContain("This reply is in Microsoft Teams");
     expect(prompt).toContain("delivered back to this conversation");
-    expect(prompt).toContain("File uploads are not accepted");
+    expect(prompt).toContain("CSV sent in a personal chat");
+    expect(prompt).toContain("Group chats and channels upload on the website");
+    expect(prompt).not.toContain("File uploads are not accepted");
     expect(prompt).not.toContain("workspace inbox");
   });
 

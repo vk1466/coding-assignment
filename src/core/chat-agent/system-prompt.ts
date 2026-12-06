@@ -65,7 +65,7 @@ function channelLines(channel: ChatContext["channel"]): string {
   if (channel === "teams") {
     return `Channel:
 - This reply is in Microsoft Teams. One-time schedules made here are delivered back to this conversation.
-- File uploads are not accepted in this chat. CSV and XLSX uploads happen on the website.
+- A CSV sent in a personal chat is saved to this workspace. Other file types are not. Group chats and channels upload on the website.
 - If the timezone is unknown, ask for an IANA timezone before scheduling. Do not invent one.`;
   }
   return `Channel:
