@@ -1,9 +1,9 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
 import { useMemo, useState } from "react";
 
 import { createWebChatTransport } from "@/lib/clients/ai-gateway/browser";
+import { useChat } from "@/lib/clients/ai-gateway/react";
 import { REQUEST_ID_HEADER } from "@/lib/observability/request-id-header";
 
 export function useWebChat() {
