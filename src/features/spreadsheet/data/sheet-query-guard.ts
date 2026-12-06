@@ -1,5 +1,6 @@
 import { SheetQueryError } from "../errors";
 import { SPREADSHEET_LIMITS } from "../limits";
+import { sqlCallProblem } from "./allowed-sql-functions";
 
 const TABLE_NAME = /^s_[a-z0-9]{16}$/;
 
@@ -512,12 +513,29 @@ function opensSubquery(tokens: Token[], openIndex: number): boolean {
   );
 }
 
+function assertAllowedCalls(tokens: Token[]): void {
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token?.kind !== "word" && token?.kind !== "ident") continue;
+    const called = isPunct(tokens[index + 1], "(");
+    if (token.kind === "ident" && !called) continue;
+    const problem = sqlCallProblem(token.value.toLowerCase(), called);
+    if (problem) throw sheetQueryError(problem);
+  }
+}
+
 function safeAllowed(names: ReadonlySet<string>): Set<string> {
   const allowed = new Set<string>();
   for (const name of names) {
     if (TABLE_NAME.test(name)) allowed.add(name);
   }
   return allowed;
+}
+
+/** Outer limit so the database returns at most `rowCap` rows plus one truncation marker. */
+export function wrapCappedQuery(statement: string, rowCap: number): string {
+  const cap = Math.max(0, Math.trunc(rowCap));
+  return `select * from (\n${statement}\n) as sheet_query limit ${String(cap + 1)}`;
 }
 
 /**
@@ -544,6 +562,7 @@ export function assertReadOnlySheetQuery(
       );
     }
   }
+  assertAllowedCalls(tokens);
   const first = tokens[0];
   if (
     first?.kind !== "word" ||

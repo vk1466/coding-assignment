@@ -17,7 +17,8 @@ import {
   type SpreadsheetSummary,
 } from "../types";
 import { previewCell, toDbValue } from "./cell-value";
-import { assertReadOnlySheetQuery } from "./sheet-query-guard";
+import { assertReadOnlySheetQuery, wrapCappedQuery } from "./sheet-query-guard";
+import { assertAffordablePlan } from "./sheet-query-plan";
 import { assertSqlName, assertTableName } from "./sql-ident";
 
 const INSERT_BATCH = 200;
@@ -281,12 +282,16 @@ export class DrizzleSpreadsheetRepository implements SpreadsheetRepository {
         : [];
     });
     const rowCap = SPREADSHEET_LIMITS.queryRowCap;
-    const wrapped = `select * from (\n${checked.sql}\n) as sheet_query limit ${String(rowCap + 1)}`;
+    const wrapped = wrapCappedQuery(checked.sql, rowCap);
     try {
       const result = await getDb().transaction(async (tx) => {
         await tx.execute(sql`set transaction read only`);
         await tx.execute(sql`set local statement_timeout = '5s'`);
         await tx.execute(sql`set local search_path = sheet_data`);
+        const explained = await tx.execute(
+          sql.raw(`explain (format json) ${wrapped}`),
+        );
+        assertAffordablePlan(explained);
         return tx.execute(sql.raw(wrapped));
       });
       return toSheetQueryResult(result, checked.sql, sheets, rowCap);

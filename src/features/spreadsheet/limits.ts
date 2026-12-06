@@ -9,6 +9,12 @@ export const SPREADSHEET_LIMITS = {
   /** Rows returned from one chat query. One extra row is fetched to detect truncation. */
   queryRowCap: 200,
   maxQueryChars: 8_000,
+  /**
+   * EXPLAIN estimates above either limit are rejected before execution.
+   * A 50k-row sheet stays under both. A 300³ cartesian product does not.
+   */
+  maxPlanRows: 1_000_000,
+  maxPlanCost: 100_000,
 } as const;
 
 export interface SpreadsheetLimits {
