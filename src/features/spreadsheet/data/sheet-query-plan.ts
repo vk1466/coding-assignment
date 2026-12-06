@@ -1,12 +1,10 @@
+import { isRecord } from "@/lib/type-guards";
+
 import { SheetQueryError } from "../errors";
 import { SPREADSHEET_LIMITS } from "../limits";
 
 const PLAN_ROWS = "Plan Rows";
 const TOTAL_COST = "Total Cost";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 interface PlanPeak {
   rows: number;

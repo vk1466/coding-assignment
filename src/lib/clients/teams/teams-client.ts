@@ -14,6 +14,7 @@ import {
 
 import { env } from "@/lib/config/env";
 import { logger } from "@/lib/observability";
+import { isRecord } from "@/lib/type-guards";
 
 import {
   type TeamsChatScope,
@@ -61,10 +62,6 @@ export function readTeamsBotConfig(): TeamsBotConfig | null {
   const tenantId = env.TEAMS_BOT_TENANT_ID;
   if (!appId || !appPassword || !tenantId) return null;
   return { appId, appPassword, tenantId };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function stringField(value: unknown): string | undefined {

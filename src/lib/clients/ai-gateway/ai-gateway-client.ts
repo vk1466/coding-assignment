@@ -25,6 +25,7 @@ import {
   type MetricTags,
   withSpan,
 } from "@/lib/observability";
+import { isRecord } from "@/lib/type-guards";
 
 import { fixedTextModel } from "./fixed-text-model";
 
@@ -113,10 +114,6 @@ function recordTokenUsage(
   if (typeof usage.totalTokens === "number") {
     metrics.gauge("ai.tokens.total", usage.totalTokens, tags);
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function decisionLabel(answers: unknown): string {

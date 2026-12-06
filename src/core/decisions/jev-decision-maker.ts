@@ -1,4 +1,5 @@
 import type { AiGatewayClient } from "@/lib/clients/ai-gateway";
+import { isRecord } from "@/lib/type-guards";
 
 import {
   answerabilityApplies,
@@ -58,10 +59,6 @@ const QUESTIONS = {
 interface RawDecision {
   intent: IntentDecision;
   answerability: AnswerabilityDecision;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function trimLabel(value: string): string {

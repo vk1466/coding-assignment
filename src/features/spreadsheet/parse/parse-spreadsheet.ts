@@ -1,13 +1,12 @@
 import * as XLSX from "xlsx";
 
 import { SpreadsheetUserError } from "../errors";
+import { SPREADSHEET_LIMITS, type SpreadsheetLimits } from "../limits";
+import type { CellValue, ParsedSheet, ParsedSpreadsheet } from "../types";
 import {
   sheetColumnLimitMessage,
   sheetRowLimitMessage,
-  SPREADSHEET_LIMITS,
-  type SpreadsheetLimits,
-} from "../limits";
-import type { CellValue, ParsedSheet, ParsedSpreadsheet } from "../types";
+} from "../upload-validation";
 import { inferColumnType } from "./infer-column-type";
 import { sanitizeColumnNames } from "./sanitize-column-name";
 

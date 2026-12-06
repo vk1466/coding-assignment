@@ -1,7 +1,11 @@
-export const PUBLIC_APP_ORIGIN = "https://coding-assignment-topaz.vercel.app";
+import { env } from "@/lib/config/env";
+
+function appOrigin(): string {
+  return env.APP_URL.replace(/\/+$/u, "");
+}
 
 export function workspacePageUrl(workspaceId: string): string {
-  return `${PUBLIC_APP_ORIGIN}/w/${workspaceId}`;
+  return `${appOrigin()}/w/${workspaceId}`;
 }
 
 export function unlinkedMessage(): string {
@@ -9,7 +13,7 @@ export function unlinkedMessage(): string {
     "This chat is not linked to a workspace yet.",
     "",
     "Send new to create one, or new followed by a name.",
-    `To use a workspace that already exists, open ${PUBLIC_APP_ORIGIN} and copy the address. It looks like /w/<id>.`,
+    `To use a workspace that already exists, open ${appOrigin()} and copy the address. It looks like /w/<id>.`,
     "Then send link with that id or share link.",
     "",
     "Commands: new [name], link <id or share link>, unlink, help, status.",
@@ -18,11 +22,11 @@ export function unlinkedMessage(): string {
 }
 
 export function linkUsageMessage(): string {
-  return `Send link with a workspace id or share link. Example: link /w/<id> from ${PUBLIC_APP_ORIGIN}`;
+  return `Send link with a workspace id or share link. Example: link /w/<id> from ${appOrigin()}`;
 }
 
 export function invalidWorkspaceMessage(): string {
-  return `That is not a workspace id or share link. Copy the /w/<id> address from ${PUBLIC_APP_ORIGIN} and send link with it.`;
+  return `That is not a workspace id or share link. Copy the /w/<id> address from ${appOrigin()} and send link with it.`;
 }
 
 export function missingWorkspaceMessage(): string {
@@ -99,6 +103,6 @@ export function missingDownloadMessage(): string {
 }
 
 export function groupFileMessage(workspaceId: string | null): string {
-  const url = workspaceId ? workspacePageUrl(workspaceId) : PUBLIC_APP_ORIGIN;
+  const url = workspaceId ? workspacePageUrl(workspaceId) : appOrigin();
   return `CSV uploads work in a 1:1 chat with Bubblegum, or on the website: ${url}`;
 }

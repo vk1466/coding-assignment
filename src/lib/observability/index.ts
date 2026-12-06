@@ -1,3 +1,4 @@
+export { errorDetail } from "./error-detail";
 export { type LogContext, type Logger, logger } from "./logger";
 export { metrics, type MetricsClient, type MetricTags } from "./metrics";
 export {

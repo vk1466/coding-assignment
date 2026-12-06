@@ -1,6 +1,9 @@
 import { decodeThreadId } from "@chat-adapter/teams";
 import { z } from "zod";
 
+import { baseFileName } from "@/lib/file-name";
+import { isRecord } from "@/lib/type-guards";
+
 const FILE_DOWNLOAD_INFO = "application/vnd.microsoft.teams.file.download.info";
 const REDIRECT_LIMIT = 3;
 const DOWNLOAD_TIMEOUT_MS = 20_000;
@@ -42,15 +45,11 @@ export class TeamsFileDownloadError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function displayName(
   name: string | undefined,
   fileType: string | undefined,
 ): string {
-  const base = (name ?? "").trim().split(/[/\\]/u).pop()?.trim() ?? "";
+  const base = baseFileName(name ?? "");
   const stem = base.length > 0 ? base : "upload";
   const withType =
     /\.[A-Za-z0-9]+$/u.test(stem) || !fileType

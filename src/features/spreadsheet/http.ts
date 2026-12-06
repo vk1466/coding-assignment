@@ -3,18 +3,20 @@ import "server-only";
 import { z } from "zod";
 
 import { withWorkspace } from "@/features/workspace";
+import { baseFileName } from "@/lib/file-name";
 import { jsonError } from "@/lib/http/route-responses";
 import { logger } from "@/lib/observability";
 
 import { SpreadsheetUserError } from "./errors";
-import {
-  contentLengthError,
-  fileTooLargeMessage,
-  SPREADSHEET_EXTENSION,
-  SPREADSHEET_LIMITS,
-} from "./limits";
+import { SPREADSHEET_EXTENSION, SPREADSHEET_LIMITS } from "./limits";
 import { SAMPLE_SALES_CSV, SAMPLE_SALES_FILE_NAME } from "./sample-sales";
 import { getSpreadsheetService } from "./spreadsheet-factory";
+import {
+  contentLengthError,
+  EMPTY_FILE_MESSAGE,
+  fileTooLargeMessage,
+  INVALID_EXTENSION_MESSAGE,
+} from "./upload-validation";
 
 const UploadNameSchema = z
   .string()
@@ -54,18 +56,18 @@ async function readUpload(request: Request): Promise<{
     throw new SpreadsheetUserError("Choose a CSV or Excel file.", 400);
   }
   if (value.size === 0) {
-    throw new SpreadsheetUserError("The file is empty.", 400);
+    throw new SpreadsheetUserError(EMPTY_FILE_MESSAGE, 400);
   }
   if (value.size > SPREADSHEET_LIMITS.maxBytes) {
     throw new SpreadsheetUserError(fileTooLargeMessage(value.size), 400);
   }
-  const name = value.name.split(/[/\\]/u).pop()?.trim() ?? "";
+  const name = baseFileName(value.name);
   if (!UploadNameSchema.safeParse(name).success) {
-    throw new SpreadsheetUserError("Upload a .csv or .xlsx file.", 400);
+    throw new SpreadsheetUserError(INVALID_EXTENSION_MESSAGE, 400);
   }
   const bytes = new Uint8Array(await value.arrayBuffer());
   if (bytes.byteLength === 0) {
-    throw new SpreadsheetUserError("The file is empty.", 400);
+    throw new SpreadsheetUserError(EMPTY_FILE_MESSAGE, 400);
   }
   if (bytes.byteLength > SPREADSHEET_LIMITS.maxBytes) {
     throw new SpreadsheetUserError(fileTooLargeMessage(bytes.byteLength), 400);

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getDb, spreadsheets, spreadsheetSheets } from "@/lib/clients/neon";
 import { logger } from "@/lib/observability";
+import { isRecord } from "@/lib/type-guards";
 
 import { SheetQueryError, SpreadsheetUserError } from "../errors";
 import { SPREADSHEET_LIMITS } from "../limits";
@@ -83,10 +84,6 @@ function insertRows(
     return sql`(${sql.join(values, sql`, `)})`;
   });
   return sql`insert into ${qualifiedTable(tableName)} (${sql.join(idents, sql`, `)}) values ${sql.join(tuples, sql`, `)}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function queryRows(result: unknown): Record<string, unknown>[] {

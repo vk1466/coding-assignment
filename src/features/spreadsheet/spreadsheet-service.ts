@@ -1,13 +1,6 @@
 import { type SpreadsheetRepository } from "./data/spreadsheet-repository";
 import { SpreadsheetUserError } from "./errors";
-import {
-  fileTooLargeMessage,
-  sheetColumnLimitMessage,
-  sheetRowLimitMessage,
-  SPREADSHEET_LIMITS,
-  workspaceFileLimitMessage,
-  workspaceRowLimitMessage,
-} from "./limits";
+import { SPREADSHEET_LIMITS } from "./limits";
 import { parseSpreadsheet } from "./parse/parse-spreadsheet";
 import {
   type ParsedSpreadsheet,
@@ -16,6 +9,13 @@ import {
   type SheetQueryResult,
   type SpreadsheetSummary,
 } from "./types";
+import {
+  fileTooLargeMessage,
+  sheetColumnLimitMessage,
+  sheetRowLimitMessage,
+  workspaceFileLimitMessage,
+  workspaceRowLimitMessage,
+} from "./upload-validation";
 
 function assertSheetShape(parsed: ParsedSpreadsheet): void {
   for (const sheet of parsed.sheets) {

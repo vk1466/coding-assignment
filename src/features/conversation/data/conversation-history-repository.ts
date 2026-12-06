@@ -4,10 +4,8 @@ import { z } from "zod";
 
 import { conversationMessages, getDb } from "@/lib/clients/neon";
 
-import {
-  CONVERSATION_HISTORY_LIMIT,
-  storedConversationContent,
-} from "../limits";
+import { CONVERSATION_HISTORY_LIMIT } from "../limits";
+import { storedConversationContent } from "../stored-content";
 import type {
   AppendConversationMessage,
   ConversationHistoryRepository,

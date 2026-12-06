@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { SPREADSHEET_LIMITS, UPLOAD_BODY_OVERHEAD_BYTES } from "./limits";
 import {
   contentLengthError,
   fileTooLargeMessage,
-  SPREADSHEET_LIMITS,
-  UPLOAD_BODY_OVERHEAD_BYTES,
   uploadFileError,
   uploadLimitHint,
-} from "./limits";
+} from "./upload-validation";
 
-describe("spreadsheet limits", () => {
+describe("upload validation", () => {
   it("names the file size and the 4 MB cap", () => {
     const bytes = Math.round(6.2 * 1024 * 1024);
     expect(fileTooLargeMessage(bytes)).toBe("File is 6.2 MB; max is 4 MB");

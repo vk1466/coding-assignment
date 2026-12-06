@@ -6,6 +6,7 @@ import {
   formatDecisionBadge,
   parseDecisionBadge,
 } from "@/core/decisions/decision-view";
+import { isRecord } from "@/lib/type-guards";
 import { cn } from "@/lib/utils";
 
 import type { useWebChat } from "../hooks/use-web-chat";
@@ -25,10 +26,6 @@ interface ToolActivity {
   sql?: string;
   error?: string;
   truncated: boolean;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readSql(value: unknown): string | undefined {

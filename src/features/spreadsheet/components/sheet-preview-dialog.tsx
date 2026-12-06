@@ -18,9 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { readApiError } from "@/lib/http/read-api-error";
 
-import { type SheetPreview, SheetPreviewSchema } from "../types";
+import { requestSheetPreview } from "../spreadsheet-requests";
+import { type SheetPreview } from "../types";
 
 function PreviewBody({ sheetId }: { sheetId: string }) {
   const [preview, setPreview] = useState<SheetPreview | null>(null);
@@ -30,25 +30,12 @@ function PreviewBody({ sheetId }: { sheetId: string }) {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch(
-          `/api/spreadsheets/sheets/${encodeURIComponent(sheetId)}/preview?limit=20`,
-          { signal: controller.signal },
-        );
-        if (!response.ok) {
-          setError(await readApiError(response, "Could not load the preview."));
+        const result = await requestSheetPreview(sheetId, controller.signal);
+        if (!result.ok) {
+          setError(result.error);
           return;
         }
-        const body: unknown = await response.json();
-        const parsed = SheetPreviewSchema.safeParse(
-          typeof body === "object" && body !== null && "preview" in body
-            ? body.preview
-            : null,
-        );
-        if (!parsed.success) {
-          setError("Could not read the preview.");
-          return;
-        }
-        setPreview(parsed.data);
+        setPreview(result.data);
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError")
           return;

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { uploadLimitHint } from "../limits";
+import { uploadLimitHint } from "../upload-validation";
 
 export function UploadDropzone({
   uploading,

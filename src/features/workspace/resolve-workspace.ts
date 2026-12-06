@@ -73,6 +73,8 @@ export async function applyWorkspaceCookie(
   cookieId: string | null,
 ): Promise<Response> {
   if (!cookieId) return response;
+  // Both mechanisms are kept on purpose: `jar.set` covers Next.js' own
+  // response merging, and the explicit header covers the copied Response below.
   const jar = await cookies();
   jar.set(WORKSPACE_COOKIE, cookieId, cookieOptions());
   const headers = new Headers(response.headers);

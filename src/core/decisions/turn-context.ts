@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/type-guards";
+
 import type { DecisionTurn } from "./types";
 
 /** Last messages before the current one. Three turns is about six messages. */
@@ -14,10 +16,6 @@ interface SnapshotMessage {
   role: string;
   content?: unknown;
   parts?: readonly unknown[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function trimText(text: string, max: number): string {

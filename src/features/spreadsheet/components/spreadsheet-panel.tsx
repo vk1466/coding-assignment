@@ -7,10 +7,12 @@ import {
   useState,
 } from "react";
 
-import { readApiError } from "@/lib/http/read-api-error";
-
-import { uploadFileError } from "../limits";
-import { type SpreadsheetSummary, SpreadsheetSummarySchema } from "../types";
+import {
+  requestSpreadsheetDelete,
+  requestSpreadsheetUpload,
+} from "../spreadsheet-requests";
+import { type SpreadsheetSummary } from "../types";
+import { uploadFileError } from "../upload-validation";
 import { SheetPreviewDialog } from "./sheet-preview-dialog";
 import { SpreadsheetList } from "./spreadsheet-list";
 import { UploadDropzone } from "./upload-dropzone";
@@ -51,29 +53,12 @@ export function SpreadsheetPanel({
     setError(null);
     setUploading(true);
     try {
-      const body = new FormData();
-      body.set("file", file);
-      const response = await fetch("/api/spreadsheets", {
-        method: "POST",
-        body,
-      });
-      if (!response.ok) {
-        setError(await readApiError(response, "Could not upload the file."));
+      const result = await requestSpreadsheetUpload(file);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      const payload: unknown = await response.json();
-      const parsed = SpreadsheetSummarySchema.safeParse(
-        typeof payload === "object" &&
-          payload !== null &&
-          "spreadsheet" in payload
-          ? payload.spreadsheet
-          : null,
-      );
-      if (!parsed.success) {
-        setError("The upload finished, but the response could not be read.");
-        return;
-      }
-      onSpreadsheetsChange((current) => [parsed.data, ...current]);
+      onSpreadsheetsChange((current) => [result.data, ...current]);
     } catch {
       setError("Could not upload the file.");
     } finally {
@@ -85,14 +70,9 @@ export function SpreadsheetPanel({
     setError(null);
     setDeletingId(spreadsheetId);
     try {
-      const response = await fetch(
-        `/api/spreadsheets/${encodeURIComponent(spreadsheetId)}`,
-        { method: "DELETE" },
-      );
-      if (!response.ok) {
-        setError(
-          await readApiError(response, "Could not delete the spreadsheet."),
-        );
+      const result = await requestSpreadsheetDelete(spreadsheetId);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
       onSpreadsheetsChange((current) =>

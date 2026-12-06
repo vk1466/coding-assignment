@@ -1,4 +1,4 @@
-import { logger, metrics } from "@/lib/observability";
+import { errorDetail, logger, metrics } from "@/lib/observability";
 
 import {
   type TeamsConversationTarget,
@@ -59,7 +59,7 @@ export class TeamsNotifier {
         kind: message.kind,
       });
     } catch (error) {
-      const detail = error instanceof Error ? error.message : "unknown";
+      const detail = errorDetail(error);
       logger.error("teams.deliver.record_failed", {
         messageId: message.id,
         workspaceId: message.workspaceId,

@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/type-guards";
 export const CHAT_INTENTS = [
   "spreadsheet_question",
   "schedule_message",
@@ -27,10 +28,6 @@ export interface DecisionBadge {
 
 export function isChatIntent(value: string): value is ChatIntent {
   return (CHAT_INTENTS as readonly string[]).includes(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function formatDecisionBadge(badge: DecisionBadge): string {

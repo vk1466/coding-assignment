@@ -1,4 +1,4 @@
-import { logger, metrics } from "@/lib/observability";
+import { errorDetail, logger, metrics } from "@/lib/observability";
 
 import type { ChannelRegistry } from "./channel-notifier";
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
@@ -94,7 +94,7 @@ export async function deliverDueScheduledMessageWith(
   try {
     body = await renderBody(message, deps.prompts);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown";
+    const detail = errorDetail(error);
     logger.error("scheduler.prompt.failed", {
       messageId,
       workspaceId,
@@ -119,7 +119,7 @@ export async function deliverDueScheduledMessageWith(
   try {
     await notifier.deliver(fresh, body);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown";
+    const detail = errorDetail(error);
     logger.error("scheduler.deliver.error", {
       messageId,
       workspaceId,

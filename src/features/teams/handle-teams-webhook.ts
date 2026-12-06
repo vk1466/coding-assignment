@@ -17,7 +17,12 @@ import {
   TeamsFileTooLargeError,
   type TeamsReplySession,
 } from "@/lib/clients/teams";
-import { getRequestContext, logger, metrics } from "@/lib/observability";
+import {
+  errorDetail,
+  getRequestContext,
+  logger,
+  metrics,
+} from "@/lib/observability";
 
 import { acceptTeamsUpload } from "./accept-teams-upload";
 import { answerTeamsTurn } from "./answer-teams-turn";
@@ -39,8 +44,7 @@ async function postFailure(
   try {
     await session.postMarkdown(failureReply(id));
   } catch (postError) {
-    const postDetail =
-      postError instanceof Error ? postError.message : "unknown";
+    const postDetail = errorDetail(postError);
     logger.error("teams.reply.failed", {
       requestId: id,
       error: { message: postDetail },
@@ -98,7 +102,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       });
       await session.postMarkdown(text);
     } catch (error) {
-      const detail = error instanceof Error ? error.message : "unknown";
+      const detail = errorDetail(error);
       logger.error("teams.upload.failed", {
         requestId: id,
         error: { message: detail },
@@ -120,7 +124,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       createWorkspace: openWorkspace,
     });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown";
+    const detail = errorDetail(error);
     logger.error("teams.command.failed", {
       requestId: id,
       error: { message: detail },
@@ -144,7 +148,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
   try {
     await session.startTyping();
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown";
+    const detail = errorDetail(error);
     logger.warn("teams.typing.failed", {
       requestId: id,
       error: { message: detail },
@@ -168,7 +172,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
     });
     await session.postMarkdown(text);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown";
+    const detail = errorDetail(error);
     logger.error("teams.agent.failed", {
       requestId: id,
       error: { message: detail },

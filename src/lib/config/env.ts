@@ -46,6 +46,9 @@ const EnvSchema = z.object({
   DATABASE_URL: optionalText,
   DATABASE_URL_UNPOOLED: optionalText,
 
+  // Public origin of the web app. Teams replies link to it.
+  APP_URL: z.url().default("https://coding-assignment-topaz.vercel.app"),
+
   // Single-tenant Teams bot. All three are required before the messaging
   // endpoint will accept Bot Framework JWTs. Missing values leave the web
   // app up; the Teams route then rejects requests.

@@ -4,9 +4,13 @@ import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { readApiError } from "@/lib/http/read-api-error";
 
-import { inboxSnapshotSchema, type InboxView } from "../inbox-view";
+import {
+  requestCancelScheduledMessage,
+  requestInbox,
+  requestMarkInboxRead,
+} from "../inbox-requests";
+import { type InboxView } from "../inbox-view";
 
 const POLL_MS = 10_000;
 
@@ -24,23 +28,6 @@ function formatWhen(runAt: string, timeZone: string): string {
   }
 }
 
-async function readInbox(): Promise<
-  { ok: true; data: InboxView } | { ok: false; error: string }
-> {
-  const response = await fetch("/api/inbox", { cache: "no-store" });
-  if (!response.ok) {
-    return {
-      ok: false,
-      error: await readApiError(response, "Could not load scheduled messages."),
-    };
-  }
-  const parsed = inboxSnapshotSchema.safeParse(await response.json());
-  if (!parsed.success) {
-    return { ok: false, error: "Could not load scheduled messages." };
-  }
-  return { ok: true, data: parsed.data };
-}
-
 export function InboxBell() {
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<InboxView | null>(null);
@@ -54,7 +41,7 @@ export function InboxBell() {
 
     async function load(): Promise<void> {
       try {
-        const next = await readInbox();
+        const next = await requestInbox();
         if (!active) return;
         if (!next.ok) {
           setError(next.error);
@@ -96,7 +83,7 @@ export function InboxBell() {
 
   useEffect(() => {
     if (!open) return;
-    void fetch("/api/inbox/read", { method: "POST" })
+    void requestMarkInboxRead()
       .then(() => {
         setSnapshot((current) =>
           current
@@ -119,13 +106,9 @@ export function InboxBell() {
     setCancelingId(id);
     setError(null);
     try {
-      const response = await fetch(`/api/schedules/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        setError(
-          await readApiError(response, "Could not cancel that message."),
-        );
+      const result = await requestCancelScheduledMessage(id);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
       setSnapshot((current) =>

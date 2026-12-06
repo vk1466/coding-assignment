@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 
-import { storedConversationContent } from "../limits";
 import { retainRecentMessages } from "../retain-recent";
+import { storedConversationContent } from "../stored-content";
 import type {
   AppendConversationMessage,
   ConversationHistoryRepository,
