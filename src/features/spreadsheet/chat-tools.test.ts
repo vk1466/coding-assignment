@@ -137,6 +137,9 @@ describe("spreadsheet chat tools", () => {
       query.execute({ sql: `delete from sheet_data.${TABLE}` }, options),
     ).rejects.toThrow(/read-only/i);
     await expect(
+      query.execute({ sql: `delete from sheet_data.${TABLE}` }, options),
+    ).rejects.toThrow(/Do not state numbers from this rejected query/);
+    await expect(
       query.execute(
         { sql: "select * from information_schema.tables" },
         options,

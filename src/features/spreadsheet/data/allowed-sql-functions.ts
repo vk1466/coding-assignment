@@ -1,178 +1,44 @@
 /**
- * Functions a sheet query may call. Anything else, including version(),
- * current_user, and pg_*, is rejected before the database sees it.
- * Regression aggregates (regr_*) are omitted so a query cannot invent a forecast.
+ * Sheet queries may call ordinary SQL, including percentile_cont, mode,
+ * stddev, and variance. Only system and admin functions are rejected
+ * before the database sees them. A read-only transaction, statement
+ * timeout, row cap, and EXPLAIN check still apply.
  */
 
+/** Readable without parentheses, so the bare word is blocked too. */
 const SESSION_INFO = new Set([
   "current_catalog",
+  "current_database",
+  "current_query",
   "current_role",
+  "current_schema",
   "current_user",
+  "inet_client_addr",
+  "inet_client_port",
+  "inet_server_addr",
+  "inet_server_port",
   "session_user",
   "system_user",
   "user",
 ]);
 
-/** Words that take parentheses but are not function calls. */
-const CALL_SYNTAX = new Set([
-  "all",
-  "and",
-  "any",
-  "array",
-  "as",
-  "else",
-  "exists",
-  "filter",
-  "from",
-  "group",
-  "having",
-  "in",
-  "join",
-  "lateral",
-  "not",
-  "on",
-  "only",
-  "or",
-  "over",
-  "row",
-  "some",
-  "using",
-  "values",
-  "when",
-  "where",
-  "window",
-  "within",
-]);
-
-const ALLOWED_FUNCTIONS = new Set([
-  "abs",
-  "age",
-  "array_agg",
-  "ascii",
-  "avg",
-  "bit_and",
-  "bit_length",
-  "bit_or",
-  "bit_xor",
-  "bool_and",
-  "bool_or",
-  "btrim",
-  "cast",
-  "cbrt",
-  "ceil",
-  "ceiling",
-  "char_length",
-  "character_length",
-  "chr",
-  "clock_timestamp",
-  "coalesce",
-  "concat",
-  "concat_ws",
-  "corr",
-  "count",
-  "covar_pop",
-  "covar_samp",
-  "cume_dist",
-  "current_date",
-  "current_time",
-  "current_timestamp",
-  "date_bin",
-  "date_part",
-  "date_trunc",
-  "degrees",
-  "dense_rank",
-  "div",
-  "every",
-  "exp",
-  "extract",
-  "first_value",
-  "floor",
-  "format",
-  "greatest",
-  "initcap",
-  "json_agg",
-  "json_object_agg",
-  "jsonb_agg",
-  "jsonb_object_agg",
-  "justify_days",
-  "justify_hours",
-  "lag",
-  "last_value",
-  "lead",
-  "least",
-  "left",
-  "length",
-  "ln",
-  "localtime",
-  "localtimestamp",
-  "log",
-  "log10",
-  "lower",
-  "ltrim",
-  "make_date",
-  "make_time",
-  "make_timestamp",
-  "make_timestamptz",
-  "max",
-  "md5",
-  "min",
-  "mod",
-  "now",
-  "nth_value",
-  "ntile",
-  "nullif",
-  "octet_length",
-  "overlay",
-  "percent_rank",
-  "pi",
-  "position",
-  "power",
-  "radians",
-  "rank",
-  "regexp_like",
-  "regexp_replace",
-  "replace",
-  "reverse",
-  "right",
-  "round",
-  "row_number",
-  "rtrim",
-  "sign",
-  "split_part",
-  "sqrt",
-  "starts_with",
-  "statement_timestamp",
-  "stddev",
-  "stddev_pop",
-  "stddev_samp",
-  "strpos",
-  "string_agg",
-  "substr",
-  "substring",
-  "sum",
-  "timezone",
-  "to_char",
-  "to_date",
-  "to_number",
-  "to_timestamp",
-  "transaction_timestamp",
-  "translate",
-  "trim",
-  "trunc",
-  "upper",
-  "var_pop",
-  "var_samp",
-  "variance",
-  "width_bucket",
-]);
+function isBlockedCall(name: string): boolean {
+  return (
+    name.startsWith("pg_") ||
+    name.startsWith("lo_") ||
+    name.startsWith("dblink") ||
+    name === "version" ||
+    name === "current_setting" ||
+    name === "set_config"
+  );
+}
 
 /** Null when the word is safe. `called` is true when the next token is `(`. */
 export function sqlCallProblem(name: string, called: boolean): string | null {
   if (SESSION_INFO.has(name)) {
     return `Session information ("${name}") is not allowed in a query.`;
   }
-  if (!called || CALL_SYNTAX.has(name)) return null;
-  if (name.startsWith("pg_") || !ALLOWED_FUNCTIONS.has(name)) {
+  if (name === "version" || (called && isBlockedCall(name))) {
     return `The function "${name}" is not allowed.`;
   }
   return null;

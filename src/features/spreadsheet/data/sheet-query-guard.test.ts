@@ -87,6 +87,32 @@ describe("sheet query guardrails", () => {
     ).toEqual([OURS]);
   });
 
+  it("allows parentheses, scalar subqueries, column lists, and stats", () => {
+    expect(
+      accept(
+        `select (quantity * unit_price) as revenue, case(amount) when 1 then 1 else 0 end from sheet_data.${OURS} limit 3`,
+      ),
+    ).toEqual([OURS]);
+    expect(
+      accept(
+        `select (select max(amount) from sheet_data.${OURS}) as top from sheet_data.${OURS}`,
+      ),
+    ).toEqual([OURS]);
+    expect(
+      accept(
+        `with summed(region, qty) as (select region, sum(amount) from sheet_data.${OURS} group by region) select * from summed`,
+      ),
+    ).toEqual([OURS]);
+    expect(
+      accept(`select * from (values (1)) as v(x), sheet_data.${OURS}`),
+    ).toEqual([OURS]);
+    expect(
+      accept(
+        `select percentile_cont(0.5) within group (order by amount), percentile_disc(0.5) within group (order by amount), mode() within group (order by region), stddev(amount), variance(amount), cast(amount as numeric), sum(amount) filter (where region in ('north')) over (partition by region) from sheet_data.${OURS} where exists (select 1 from sheet_data.${OURS} s where s.amount = any (values (1)))`,
+      ),
+    ).toEqual([OURS]);
+  });
+
   it("rejects version(), current_user, and other session functions", () => {
     expect(() =>
       accept(`select version(), current_user from sheet_data.${OURS} limit 1`),
@@ -110,6 +136,12 @@ describe("sheet query guardrails", () => {
     );
     expect(() =>
       accept(`select pg_catalog.pg_sleep(45) from sheet_data.${OURS}`),
+    ).toThrow(/not allowed/i);
+    expect(() =>
+      accept(`select lo_import('/tmp/x') from sheet_data.${OURS}`),
+    ).toThrow(/not allowed/i);
+    expect(() =>
+      accept(`select dblink('host=localhost') from sheet_data.${OURS}`),
     ).toThrow(/not allowed/i);
     expect(
       accept(

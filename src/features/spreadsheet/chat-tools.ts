@@ -55,7 +55,11 @@ function toListPayload(entries: SheetCatalogEntry[]): SpreadsheetListPayload {
 }
 
 function toolError(error: unknown): Error {
-  if (error instanceof SheetQueryError) return new Error(error.message);
+  if (error instanceof SheetQueryError) {
+    return new Error(
+      `${error.message} Do not state numbers from this rejected query.`,
+    );
+  }
   return new Error(
     "The query failed. Check the table and column names from listSheets and try again.",
   );
@@ -79,7 +83,7 @@ export function createSpreadsheetChatTools(input: {
         spreadsheets.listSheetCatalog(workspaceId).then(toListPayload),
     }),
     querySheets: defineChatTool({
-      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. On error, fix the SQL and call this once more.`,
+      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. Do not ask the user to confirm before running it. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. On error, fix the SQL and call this once more.`,
       inputSchema: queryInput,
       execute: async ({ sql }): Promise<SheetQueryResult> => {
         try {

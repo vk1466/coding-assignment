@@ -71,6 +71,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("try once more");
     expect(prompt).toContain("Request id: req-honesty");
     expect(prompt).toContain("JOIN or UNION");
+    expect(prompt).toContain(
+      "Do not ask the user to confirm a read-only query",
+    );
   });
 
   it("tells a Teams reply that schedules come back to the conversation", () => {

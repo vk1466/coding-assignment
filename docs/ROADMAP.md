@@ -50,7 +50,7 @@ Draw a small chart when a query result is easier to see than a table.
 
 Run sheet queries as a role that can only `SELECT` from `sheet_data`.
 
-The query path already uses a function allowlist, a read-only transaction, a 5 second statement timeout, an outer `LIMIT`, and an `EXPLAIN` cost check. A Postgres parser library was not added: the tokenizer already handles comments, strings, and table names, and a parser does not estimate cardinality. The remaining upgrade is a Neon role with `GRANT SELECT` on `sheet_data` and default privileges for tables created on upload, plus a second connection string. That credential is separate from the app role, so it is not a small change. `SpreadsheetRepository.querySheets` stays the only caller.
+The query path already uses a function denylist, a read-only transaction, a 5 second statement timeout, an outer `LIMIT`, and an `EXPLAIN` cost check. Known edge cases accepted: expensive regular expressions, very large chat prompts, and further query-guard hardening. A Postgres parser library was not added: the tokenizer already handles comments, strings, and table names, and a parser does not estimate cardinality. The remaining upgrade is a Neon role with `GRANT SELECT` on `sheet_data` and default privileges for tables created on upload, plus a second connection string. That credential is separate from the app role, so it is not a small change. `SpreadsheetRepository.querySheets` stays the only caller.
 
 ## 9. Live inbox, plus email and Teams delivery — M
 
