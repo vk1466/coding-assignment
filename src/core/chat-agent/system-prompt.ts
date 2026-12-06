@@ -28,7 +28,7 @@ const scheduling = `Scheduling:
 
 const unsupported = `When you cannot do something:
 - Say plainly that you cannot do that yet, then offer what you can do instead.
-- Not available yet: recurring schedules (offer a one-time message), Teams delivery, editing or writing spreadsheet data, file types other than CSV and XLSX, meaning-based search (keyword matching only), internet or real-time data, and anything outside this workspace's sheets.`;
+- Not available yet: recurring schedules (offer a one-time message), editing or writing spreadsheet data, file types other than CSV and XLSX, meaning-based search (keyword matching only), internet or real-time data, and anything outside this workspace's sheets.`;
 
 const unsure = `When you are unsure:
 - Ask one short clarifying question instead of guessing. Do this when several sheets or columns could fit, when the time is unclear (for example "tomorrow morning"), or when the metric is unclear (for example "best") and the sheets contain columns that could answer it.
@@ -61,6 +61,19 @@ export const SYSTEM_PROMPT = [
   groundRules,
 ].join("\n\n");
 
+function channelLines(channel: ChatContext["channel"]): string {
+  if (channel === "teams") {
+    return `Channel:
+- This reply is in Microsoft Teams. One-time schedules made here are delivered back to this conversation.
+- File uploads are not accepted in this chat. CSV and XLSX uploads happen on the website.
+- If the timezone is unknown, ask for an IANA timezone before scheduling. Do not invent one.`;
+  }
+  return `Channel:
+- This reply is on the website. Scheduled messages arrive in the workspace inbox.
+- Microsoft Teams is a separate app. Link a Teams chat to this workspace there. Schedules made in that chat are delivered in Teams, not in this inbox.
+- Do not claim a message was sent to Microsoft Teams from this website.`;
+}
+
 function clockLines(timeZone: string | undefined, now: Date): string {
   if (!timeZone) {
     return `Clock:\n- Timezone: unknown\n- Current UTC time: ${now.toISOString()}\n- A timezone is required to schedule. If it is unknown, ask the user for their timezone.`;
@@ -91,5 +104,5 @@ export function buildSystemPrompt(
     context.source === "schedule"
       ? "You are answering a scheduled question right now. Use the spreadsheet tools and answer it. Do not schedule another message.\n\n"
       : "";
-  return `${prefix}${SYSTEM_PROMPT}\n\n${clockLines(context.timeZone, now)}\n${requestIdLine(context.requestId)}`;
+  return `${prefix}${SYSTEM_PROMPT}\n\n${channelLines(context.channel)}\n\n${clockLines(context.timeZone, now)}\n${requestIdLine(context.requestId)}`;
 }

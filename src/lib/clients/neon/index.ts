@@ -5,5 +5,6 @@ export {
   sheetDataSchema,
   spreadsheets,
   spreadsheetSheets,
+  teamsConversations,
   workspaces,
 } from "./schema";

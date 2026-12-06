@@ -27,6 +27,7 @@ async function renderBody(
     prompt: message.content,
     timeZone: message.timeZone,
     requestId: `schedule:${message.id}`,
+    channel: message.channel,
   });
 }
 

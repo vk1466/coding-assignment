@@ -45,6 +45,13 @@ const EnvSchema = z.object({
   // migrations. Both are injected by the Vercel Neon integration.
   DATABASE_URL: optionalText,
   DATABASE_URL_UNPOOLED: optionalText,
+
+  // Single-tenant Teams bot. All three are required before the messaging
+  // endpoint will accept Bot Framework JWTs. Missing values leave the web
+  // app up; the Teams route then rejects requests.
+  TEAMS_BOT_APP_ID: optionalText,
+  TEAMS_BOT_TENANT_ID: optionalText,
+  TEAMS_BOT_APP_PASSWORD: optionalText,
 });
 
 export type LogLevel = z.infer<typeof LogLevelSchema>;

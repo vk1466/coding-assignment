@@ -4,7 +4,7 @@ Later features, and the only list of them. The README points here.
 
 Sizes: **S** about a day, **M** a few days, **L** a week or more.
 
-Keyword search already works: `querySheets` can `ILIKE` text columns. Nothing below is built yet.
+Keyword search already works: `querySheets` can `ILIKE` text columns. Microsoft Teams is built. Nothing else below is built yet.
 
 ## 1. Semantic search over free-text columns — M
 
@@ -12,11 +12,9 @@ Find rows by meaning when the question is about notes, comments, or other free t
 
 Upload already marks columns `text` in `inferColumnType`. A new `Embedder` on the AI Gateway client (today it only streams chat) embeds those cells. Vectors live in a Neon pgvector table `sheet_row_embeddings`, scoped by workspace and sheet, behind the spreadsheet repository. A `searchSheetText` tool next to `listSheets` and `querySheets` returns row numbers; the model then filters them with `querySheets` SQL. Cap about 5,000 rows per column.
 
-## 2. Microsoft Teams channel — L
+## 2. Microsoft Teams channel — shipped
 
-Answer questions and deliver scheduled messages in a Teams chat with the same agent as the web.
-
-`ChatChannel` is already `"web" | "teams"`. A Teams feature uses the Vercel Chat SDK Teams adapter and an Azure Bot registration, and calls `ChatAgent.respond` with `channel: "teams"`. A `TeamsNotifier` implements `ChannelNotifier` and registers beside `WebInboxNotifier` in `createChannelRegistry`. The conversation reference goes in `scheduled_messages.target` (jsonb; null on the web today). A Teams chat links to a workspace by that workspace id, the same id `/w/<id>` uses.
+Built. See the Microsoft Teams section in the README. A conversation links to one workspace. Scheduled messages from that conversation are posted back to Teams.
 
 ## 3. Microsoft login (Entra ID) and per-user access — M
 
@@ -40,7 +38,7 @@ Repeat a reminder or a question daily or weekly, in the user's timezone.
 
 A share link or another device shows the same conversation.
 
-The transcript currently stays in the browser tab (`useWebChat`). New `chat_threads` and `chat_messages` tables, with a repository in the chat feature. The web channel, and Teams when it exists, read and write through that repository. `ChatAgent` stays channel-agnostic; the channel feature owns persistence.
+The transcript currently stays in the browser tab (`useWebChat`). Teams does not store it either. New `chat_threads` and `chat_messages` tables, with a repository in the chat feature. The web channel and Teams would read and write through that repository. `ChatAgent` stays channel-agnostic; the channel feature owns persistence.
 
 ## 7. Charts in answers — S
 
@@ -58,7 +56,7 @@ Swap `assertReadOnlySheetQuery` for a Postgres parser library, a dedicated read-
 
 The bell updates when a message arrives, without a timer. Email is an extra way to deliver.
 
-`InboxBell` polls `GET /api/inbox` every 10 seconds. Replace that with server-sent events or a websocket from the scheduler feature. `delivered_messages` stays the store. Email is another `ChannelNotifier` in `createChannelRegistry`, same pattern as Teams (item 2). `DeliveryChannel` is `"web" | "teams"` today and would add `"email"`.
+`InboxBell` polls `GET /api/inbox` every 10 seconds. Replace that with server-sent events or a websocket from the scheduler feature. `delivered_messages` stays the store. Email is another `ChannelNotifier` in `createChannelRegistry`, same pattern as `TeamsNotifier`. `DeliveryChannel` is `"web" | "teams"` today and would add `"email"`.
 
 ## 10. Bigger files — L
 

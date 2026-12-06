@@ -13,8 +13,9 @@ export const SCHEDULE_STATUSES = [
 export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 
 /**
- * One-time job. `target` is null on the web. A later Teams notifier reads a
- * conversation reference from it. A recurrence rule would sit beside `runAt`.
+ * One-time job. `target` is null on the web. Teams stores a conversation
+ * reference: serviceUrl, conversationId, tenantId, and botId. A recurrence
+ * rule would sit beside `runAt`.
  */
 export interface ScheduleJob {
   workspaceId: string;

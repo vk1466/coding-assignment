@@ -43,6 +43,8 @@ export function createSchedulerChatTools(input: {
   workspaceId: string;
   channel: ChatChannel;
   timeZone: string | undefined;
+  /** Conversation reference for Teams. Null on the web. */
+  deliveryTarget?: Record<string, unknown> | null;
   scheduler: MessageScheduler;
   messages: ScheduledMessageRepository;
   now?: Date;
@@ -60,14 +62,14 @@ export function createSchedulerChatTools(input: {
         try {
           if (!input.timeZone) {
             throw new ScheduleValidationError(
-              "The user's timezone is missing. Ask them to try again from the web app.",
+              "A timezone is required. Ask the user for an IANA timezone such as America/Los_Angeles.",
             );
           }
           const runAt = resolveRunAt(when, input.timeZone, now);
           const saved = await scheduler.schedule({
             workspaceId,
             channel,
-            target: null,
+            target: input.deliveryTarget ?? null,
             kind: kind satisfies MessageKind,
             content,
             timeZone: input.timeZone,

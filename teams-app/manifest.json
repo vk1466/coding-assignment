@@ -1,0 +1,34 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "00000000-0000-0000-0000-000000000000",
+  "developer": {
+    "name": "Bubblegum",
+    "websiteUrl": "https://coding-assignment-topaz.vercel.app",
+    "privacyUrl": "https://coding-assignment-topaz.vercel.app",
+    "termsOfUseUrl": "https://coding-assignment-topaz.vercel.app"
+  },
+  "name": {
+    "short": "Bubblegum",
+    "full": "Bubblegum chatbot"
+  },
+  "description": {
+    "short": "Ask about a spreadsheet and get scheduled messages.",
+    "full": "Bubblegum answers questions about a spreadsheet in a linked workspace and sends one-time scheduled messages back to this chat. Upload files on the website."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#FF4F8B",
+  "bots": [
+    {
+      "botId": "00000000-0000-0000-0000-000000000000",
+      "scopes": ["personal", "groupChat", "team"],
+      "supportsFiles": false,
+      "isNotificationOnly": false
+    }
+  ],
+  "validDomains": ["coding-assignment-topaz.vercel.app"]
+}

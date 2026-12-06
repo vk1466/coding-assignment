@@ -56,9 +56,9 @@ export const spreadsheetSheets = pgTable(
 );
 
 /**
- * One-time scheduled sends. `target` is null for web; Teams will store a
- * conversation reference later. Recurrence is not stored yet — add it beside
- * `runAt` when repeating jobs land.
+ * One-time scheduled sends. `target` is null for web. Teams stores
+ * `{ serviceUrl, conversationId, tenantId, botId }`. Recurrence is not
+ * stored yet — add it beside `runAt` when repeating jobs land.
  */
 export const scheduledMessages = pgTable(
   "scheduled_messages",
@@ -107,5 +107,23 @@ export const deliveredMessages = pgTable(
       table.scheduledMessageId,
     ),
     index("delivered_messages_workspace_id_idx").on(table.workspaceId),
+  ],
+);
+
+/** One Teams conversation linked to one workspace. */
+export const teamsConversations = pgTable(
+  "teams_conversations",
+  {
+    conversationId: text("conversation_id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    serviceUrl: text("service_url").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    botId: text("bot_id").notNull(),
+    linkedAt: timestamp("linked_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("teams_conversations_workspace_id_idx").on(table.workspaceId),
   ],
 );

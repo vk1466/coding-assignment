@@ -116,4 +116,42 @@ describe("scheduler chat tools", () => {
       timeZone: "America/Los_Angeles",
     });
   });
+
+  it("stores a Teams conversation reference on the scheduled job", async () => {
+    const scheduler = new FakeScheduler();
+    const target = {
+      serviceUrl: "https://smba.trafficmanager.net/teams/",
+      conversationId: "19:abc@thread.tacv2",
+      tenantId: "tenant-1",
+      botId: "28:bot",
+    };
+    await createSchedulerChatTools({
+      workspaceId: "ws-1",
+      channel: "teams",
+      timeZone: "America/Los_Angeles",
+      deliveryTarget: target,
+      scheduler,
+      messages: {
+        insert: () => Promise.reject(new Error("not used")),
+        findInWorkspace: () => Promise.resolve(null),
+        listOpen: () => Promise.resolve([]),
+        cancel: () => Promise.resolve(false),
+        markFailed: () => Promise.resolve(false),
+        failWithNotice: () => Promise.resolve(false),
+        completeDelivery: () => Promise.resolve(false),
+      },
+      now: NOW,
+    }).scheduleMessage.execute(
+      {
+        when: "2026-12-06T09:00:00Z",
+        kind: "text",
+        content: "check the report",
+      },
+      options,
+    );
+    expect(scheduler.jobs[0]).toMatchObject({
+      channel: "teams",
+      target,
+    });
+  });
 });

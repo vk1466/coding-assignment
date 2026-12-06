@@ -34,7 +34,10 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("cannot do that yet");
     expect(prompt).toContain("recurring schedules");
     expect(prompt).toContain("one-time message");
-    expect(prompt).toContain("Teams delivery");
+    expect(prompt).toContain("workspace inbox");
+    expect(prompt).toContain(
+      "Do not claim a message was sent to Microsoft Teams",
+    );
     expect(prompt).toContain("writing spreadsheet data");
     expect(prompt).toContain("CSV");
     expect(prompt).toContain("XLSX");
@@ -54,6 +57,18 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("try once more");
     expect(prompt).toContain("Request id: req-honesty");
     expect(prompt).toContain("JOIN or UNION");
+  });
+
+  it("tells a Teams reply that schedules come back to the conversation", () => {
+    const prompt = buildSystemPrompt({
+      requestId: "req-teams",
+      channel: "teams",
+      workspaceId: "ws-1",
+    });
+    expect(prompt).toContain("This reply is in Microsoft Teams");
+    expect(prompt).toContain("delivered back to this conversation");
+    expect(prompt).toContain("File uploads are not accepted");
+    expect(prompt).not.toContain("workspace inbox");
   });
 
   it("tells a scheduled run not to schedule another message", () => {

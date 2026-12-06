@@ -28,6 +28,11 @@ export interface ChatContext {
   timeZone?: string;
   /** Scheduled prompt runs must not schedule more messages. */
   source?: "chat" | "schedule";
+  /**
+   * Where a scheduled message from this turn is delivered.
+   * The web channel leaves this unset. Teams passes a conversation reference.
+   */
+  deliveryTarget?: Record<string, unknown> | null;
 }
 
 export interface ChatRequest {

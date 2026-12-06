@@ -30,6 +30,26 @@ const vendorSdkRestrictedPaths = [
     message: "Import Bot Framework only via src/lib/clients/teams.",
   },
   {
+    name: "chat",
+    message: "Import the Chat SDK only via src/lib/clients/teams.",
+  },
+  {
+    name: "@chat-adapter/teams",
+    message: "Import the Teams adapter only via src/lib/clients/teams.",
+  },
+  {
+    name: "@chat-adapter/state-memory",
+    message: "Import Chat SDK state only via src/lib/clients/teams.",
+  },
+  {
+    name: "@microsoft/teams.apps",
+    message: "Import the Teams SDK only via src/lib/clients/teams.",
+  },
+  {
+    name: "@microsoft/teams.api",
+    message: "Import the Teams SDK only via src/lib/clients/teams.",
+  },
+  {
     name: "workflow",
     message: "Import Vercel Workflow only via src/lib/clients/workflow.",
   },
@@ -80,6 +100,11 @@ const eslintConfig = defineConfig([
                 "!@ai-sdk/react",
                 "@neondatabase/*",
                 "botbuilder/*",
+                "chat/*",
+                "@chat-adapter/*",
+                "@chat-adapter/*/*",
+                "@microsoft/teams.*",
+                "@microsoft/teams.*/*",
                 "workflow/*",
               ],
               message:

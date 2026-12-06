@@ -15,7 +15,9 @@ Web chatbot on Vercel. It answers questions about a spreadsheet in your workspac
 ```mermaid
 flowchart LR
   ui[Web UI] --> chatApi["/api/chat"]
+  teams[Teams] --> teamsApi["/api/teams/messages"]
   chatApi --> agent[ChatAgent]
+  teamsApi --> agent
   agent --> jev[Jev decision]
   agent --> tools[tools]
   tools --> repos[repositories]
@@ -23,6 +25,7 @@ flowchart LR
   scheduler[scheduler] --> workflow[Vercel Workflow]
   workflow --> notifier[ChannelNotifier]
   notifier --> inbox[web inbox]
+  notifier --> teams
 ```
 
 Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. Low confidence asks a clarifying question. Unsupported requests get a plain refusal. Missing columns are named instead of queried. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
@@ -34,11 +37,21 @@ Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalit
 - **Read-only SQL.** `querySheets` allows one `SELECT` or `WITH` against the workspace's sheet tables, inside a read-only transaction with a statement timeout and a row cap.
 - **Workflow, not cron.** Delivery is a durable `sleep` until `runAt`, then a step that re-reads the row so a canceled job does not send. Hobby cron is daily-only, which is why this is not a cron.
 - **Observability.** Structured logs, metrics, and traces share one module. User-facing failures include a request id. No raw `console.log`.
-- **Channels.** `ChatContext.channel` is `web` or `teams`. `ChannelNotifier` is a registry. Only the web inbox notifier is registered.
+- **Channels.** `ChatContext.channel` is `web` or `teams`. `ChannelNotifier` registers the web inbox and Teams. A Teams schedule stores the conversation reference on `target`.
 
-## How Teams will plug in
+## Microsoft Teams
 
-Teams is not built. The seam is already there: a Vercel Chat SDK Teams adapter calls the same `ChatAgent` with `channel: "teams"`, and a `TeamsNotifier` registers on `ChannelNotifier` to post into the conversation stored on the job's `target`. The web inbox, scheduler, and tools stay put. The rest of that work is in [docs/ROADMAP.md](docs/ROADMAP.md).
+The bot is a single-tenant Teams app. The Vercel Chat SDK Teams adapter validates each Bot Framework JWT on `POST /api/teams/messages`. Personal chats and @mentions in a group chat or team go to the same `ChatAgent` as the website. A conversation stays silent about sheet data until someone links a workspace.
+
+1. In the Teams Developer Portal, register a single-tenant bot. Messaging endpoint: `https://coding-assignment-topaz.vercel.app/api/teams/messages`.
+2. Set `TEAMS_BOT_APP_ID`, `TEAMS_BOT_TENANT_ID`, and `TEAMS_BOT_APP_PASSWORD` (the client secret) on Vercel for production and preview. Names are mapped in the Teams client. Do not commit the secret.
+3. Package the app: `TEAMS_BOT_APP_ID=<app id> pnpm teams:package` or `pnpm teams:package -- --app-id <app id>`. That writes `teams-app/dist/bubblegum-chatbot.zip` with the app id filled in.
+4. In Teams: Apps > Manage your apps > Upload an app > Upload a custom app, and choose that zip.
+5. In the chat, send `link` with the workspace id or the `/w/<id>` share link from the website. `help` or `status` shows the linked workspace and sheet names. `unlink` disconnects the chat.
+
+Uploads stay on the website. A file sent in Teams gets a link back to the workspace page. One-time schedules made in that chat are delivered back to the same Teams conversation. If the question or the post fails, the job is marked failed and the website inbox gets the same short note as a web schedule.
+
+In a channel or group chat, @mention Bubblegum. The adapter keeps subscription state in memory, which is enough for one reply per message. A production bot would move that state to Redis or Postgres so locks survive another instance.
 
 ## Local setup
 
@@ -57,9 +70,10 @@ Every variable is listed in `.env.example`.
 - `DECISION_MODEL` — decision model id. Default `typesafe-ai/jev`.
 - `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` — a non-empty API key wins; otherwise OIDC. On Vercel, OIDC is injected. Locally, `vercel env pull` writes the token.
 - `DATABASE_URL` — pooled Neon URL the app uses. `DATABASE_URL_UNPOOLED` — drizzle-kit migrations.
+- `TEAMS_BOT_APP_ID`, `TEAMS_BOT_TENANT_ID`, `TEAMS_BOT_APP_PASSWORD` — single-tenant Teams bot. The password is the client secret. All three are required before Teams accepts messages. The website still runs if they are unset.
 - Workflow needs no extra variables. Vercel uses the platform world. `next dev` uses the local world.
 
-Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm db:generate`, `pnpm db:migrate`.
+Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm teams:package`.
 
 ## Limits
 
@@ -67,7 +81,7 @@ Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm d
 - Uploads: CSV and XLSX. 4 MB per file, 50,000 rows and 50 columns per sheet, 10 files and 200,000 rows per workspace.
 - Queries return at most 200 rows.
 - Chat history is not stored.
-- No login, no Teams, no roles.
+- No login and no roles. Teams delivery is the linked conversation only; the website inbox does not post into Teams.
 
 ## What I'd do next
 

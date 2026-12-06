@@ -3,7 +3,7 @@ import { metrics } from "@/lib/observability";
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import type { DeliveryChannel, ScheduledMessage } from "./types";
 
-/** Sends an already-rendered body on one channel. Teams plugs in here later. */
+/** Sends an already-rendered body on one channel. */
 export interface ChannelNotifier {
   deliver(message: ScheduledMessage, body: string): Promise<void>;
 }
@@ -14,9 +14,11 @@ export interface ChannelRegistry {
 
 export function createChannelRegistry(input: {
   web: ChannelNotifier;
+  teams: ChannelNotifier;
 }): ChannelRegistry {
   const byChannel = new Map<DeliveryChannel, ChannelNotifier>([
     ["web", input.web],
+    ["teams", input.teams],
   ]);
   return {
     forChannel(channel) {

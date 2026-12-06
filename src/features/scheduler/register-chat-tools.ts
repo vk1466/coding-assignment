@@ -14,6 +14,7 @@ function schedulerChatToolFactory(context: ChatContext) {
     workspaceId: context.workspaceId,
     channel: context.channel,
     timeZone: context.timeZone,
+    deliveryTarget: context.deliveryTarget ?? null,
     scheduler: getMessageScheduler(),
     messages: getScheduledMessageRepository(),
   });

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getChatAgent } from "@/core/chat-agent";
+import { type ChatChannel, getChatAgent } from "@/core/chat-agent";
 import { registerSpreadsheetChatTools } from "@/features/spreadsheet";
 import type { StreamTextResponse } from "@/lib/clients/ai-gateway";
 
@@ -9,6 +9,7 @@ export interface ScheduledPromptRequest {
   prompt: string;
   timeZone: string;
   requestId: string;
+  channel: ChatChannel;
 }
 
 export interface ScheduledPromptRunner {
@@ -27,7 +28,7 @@ export class ChatAgentPromptRunner implements ScheduledPromptRunner {
       messages: [{ role: "user", content: input.prompt }],
       context: {
         requestId: input.requestId,
-        channel: "web",
+        channel: input.channel,
         workspaceId: input.workspaceId,
         timeZone: input.timeZone,
         source: "schedule",

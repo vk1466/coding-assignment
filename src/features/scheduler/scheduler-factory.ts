@@ -35,13 +35,15 @@ export function getMessageScheduler(): MessageScheduler {
   return scheduler;
 }
 
-function deliveryDeps(): DeliveryDeps {
+async function deliveryDeps(): Promise<DeliveryDeps> {
   const scheduled = getScheduledMessageRepository();
+  const { createTeamsNotifier } = await import("@/features/teams");
   return {
     messages: scheduled,
     prompts: new ChatAgentPromptRunner(),
     notifiers: createChannelRegistry({
       web: new WebInboxNotifier(scheduled),
+      teams: createTeamsNotifier(scheduled),
     }),
   };
 }
@@ -51,5 +53,9 @@ export async function deliverDueScheduledMessage(
   messageId: string,
   workspaceId: string,
 ): Promise<void> {
-  await deliverDueScheduledMessageWith(messageId, workspaceId, deliveryDeps());
+  await deliverDueScheduledMessageWith(
+    messageId,
+    workspaceId,
+    await deliveryDeps(),
+  );
 }
