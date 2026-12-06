@@ -68,7 +68,7 @@ All database access goes through a repository in the owning feature at `src/feat
 - **Errors:** typed domain errors; never swallow; never leak internals. Safe user messages include a `requestId`.
 - **Observability:** shared observability module only — no raw `console.log`. Structured logs with `requestId` / `traceId`.
 - **React/Next:** Server Components by default; `"use client"` only when needed. Components are presentational; logic in hooks or server actions. Do not edit generated shadcn files in `components/ui`.
-- **Testing:** Vitest; colocated `*.test.ts`. Test core logic and tools, not shadcn.
+- **Testing:** Vitest; tests live under `test/` mirroring `src/` (not colocated next to implementation). Test core logic and tools, not shadcn.
 - **Git:** Conventional Commits; small focused commits; never commit secrets. `.env.example` documents every env var.
 - **Dev speed (definition of done):** while working, run only targeted tests and lint. Run full `pnpm check` and `pnpm build` once at the end of the task. Deploy once per phase and leave the rest to CI. Do not add new validation tooling.
 - **Bridge:** tasks arrive via assignment-bridge MCP. For business-logic decisions, submit a question with options — do not guess.

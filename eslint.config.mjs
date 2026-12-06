@@ -147,8 +147,42 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // The model decision maker test drives experimental_decide with the SDK mock model.
-    files: ["src/core/decisions/model-decision-maker.test.ts"],
+    // Tests import feature internals directly. Vendor SDKs stay restricted.
+    files: ["test/**/*.ts", "test/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: vendorSdkRestrictedPaths,
+          patterns: [
+            {
+              group: [
+                "ai/*",
+                "@ai-sdk/*",
+                "!@ai-sdk/react",
+                "@neondatabase/*",
+                "botbuilder/*",
+                "chat/*",
+                "@chat-adapter/*",
+                "@chat-adapter/*/*",
+                "@microsoft/teams.*",
+                "@microsoft/teams.*/*",
+                "workflow/*",
+              ],
+              message:
+                "Vendor SDKs belong in src/lib/clients/<vendor> only. Grow the allow-list there.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // These tests drive the AI SDK mock model (experimental_decide / decide).
+    files: [
+      "test/core/decisions/model-decision-maker.test.ts",
+      "test/lib/clients/ai-gateway/ai-gateway-client.test.ts",
+    ],
     rules: {
       "no-restricted-imports": "off",
     },
