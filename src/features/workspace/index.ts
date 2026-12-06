@@ -2,12 +2,12 @@ import "server-only";
 
 export { createWorkspace } from "./create-workspace";
 export { type WorkspaceRepository } from "./data/workspace-repository";
+export { resolvePageWorkspace } from "./resolve-workspace";
 export {
   bootstrapWorkspaceResponse,
   joinWorkspaceResponse,
   switchWorkspaceResponse,
-} from "./http";
-export { resolvePageWorkspace } from "./resolve-workspace";
+} from "./route-handlers";
 export { withWorkspace } from "./with-workspace";
 export {
   createWorkspaceAccess,

@@ -147,8 +147,8 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // The Jev maker test drives experimental_decide with the SDK mock model.
-    files: ["src/core/decisions/jev-decision-maker.test.ts"],
+    // The model decision maker test drives experimental_decide with the SDK mock model.
+    files: ["src/core/decisions/model-decision-maker.test.ts"],
     rules: {
       "no-restricted-imports": "off",
     },

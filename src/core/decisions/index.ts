@@ -2,7 +2,7 @@ import type { AiGatewayClient } from "@/lib/clients/ai-gateway";
 import { env } from "@/lib/config/env";
 
 import { loadDecisionSheetCatalog } from "./catalog";
-import { JevDecisionMaker } from "./jev-decision-maker";
+import { ModelDecisionMaker } from "./model-decision-maker";
 import { PassThroughDecisionMaker } from "./pass-through-decision-maker";
 import type { DecisionMaker } from "./types";
 
@@ -15,7 +15,7 @@ export {
   isChatIntent,
   parseDecisionBadge,
 } from "./decision-view";
-export { JevDecisionMaker } from "./jev-decision-maker";
+export { ModelDecisionMaker } from "./model-decision-maker";
 export { PassThroughDecisionMaker } from "./pass-through-decision-maker";
 export {
   ANSWERABLE_MISSING_BELOW,
@@ -43,5 +43,5 @@ export function createDecisionMaker(
   client: Pick<AiGatewayClient, "decide">,
 ): DecisionMaker {
   if (!env.DECISIONS_ENABLED) return new PassThroughDecisionMaker();
-  return new JevDecisionMaker(client, loadDecisionSheetCatalog);
+  return new ModelDecisionMaker(client, loadDecisionSheetCatalog);
 }

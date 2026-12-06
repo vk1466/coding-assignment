@@ -49,13 +49,13 @@ const csvFile = {
 
 describe("acceptTeamsUpload", () => {
   it("maps a personal csv attachment onto the upload service", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const existing: TeamsConversationLink = {
       ...conversation,
       workspaceId: "workspace-1",
       linkedAt: NOW,
     };
-    links.row = existing;
+    teamsConversations.row = existing;
     const bytes = new TextEncoder().encode("region,amount\nNorth,10\n");
     const download = vi.fn(() => Promise.resolve(bytes));
     const upload = vi.fn(() =>
@@ -70,7 +70,7 @@ describe("acceptTeamsUpload", () => {
       files: [csvFile],
       existing,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace: () => Promise.reject(new Error("should not create")),
       download,
       upload,
@@ -88,11 +88,11 @@ describe("acceptTeamsUpload", () => {
     });
     expect(text).toContain("Uploaded sales.csv.");
     expect(text).toContain("sales: 1 rows, 2 columns");
-    expect(links.row).toBe(existing);
+    expect(teamsConversations.row).toBe(existing);
   });
 
   it("creates a workspace when the chat is not linked, then uploads", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const createWorkspace = vi.fn(() =>
       Promise.resolve({ id: "created-workspace" }),
     );
@@ -108,7 +108,7 @@ describe("acceptTeamsUpload", () => {
       files: [csvFile],
       existing: null,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace,
       download: () => Promise.resolve(new Uint8Array([1])),
       upload,
@@ -116,7 +116,7 @@ describe("acceptTeamsUpload", () => {
     });
 
     expect(createWorkspace).toHaveBeenCalledOnce();
-    expect(links.row).toMatchObject({
+    expect(teamsConversations.row).toMatchObject({
       ...conversation,
       workspaceId: "created-workspace",
       linkedAt: NOW,
@@ -131,7 +131,7 @@ describe("acceptTeamsUpload", () => {
   });
 
   it("returns the upload service error and skips non-csv and group files", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const download = vi.fn(() => Promise.resolve(new Uint8Array([1])));
     const upload = vi.fn(() =>
       Promise.reject(userError("Sheet has 51 columns; max is 50")),
@@ -147,7 +147,7 @@ describe("acceptTeamsUpload", () => {
       files: [csvFile],
       existing: linked,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace: () => Promise.reject(new Error("should not create")),
       download,
       upload,
@@ -166,7 +166,7 @@ describe("acceptTeamsUpload", () => {
       ],
       existing: linked,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace: () => Promise.reject(new Error("should not create")),
       download,
       upload,
@@ -180,7 +180,7 @@ describe("acceptTeamsUpload", () => {
       files: [csvFile],
       existing: linked,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace: () => Promise.reject(new Error("should not create")),
       download,
       upload,
@@ -192,7 +192,7 @@ describe("acceptTeamsUpload", () => {
   });
 
   it("does not create a workspace when the download reports a limit error", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const createWorkspace = vi.fn(() =>
       Promise.resolve({ id: "should-not-exist" }),
     );
@@ -201,7 +201,7 @@ describe("acceptTeamsUpload", () => {
       files: [csvFile],
       existing: null,
       conversation,
-      links,
+      teamsConversations,
       createWorkspace,
       download: () => Promise.reject(userError("File is 5 MB; max is 4 MB")),
       upload: () => Promise.reject(new Error("upload should not run")),
@@ -209,6 +209,6 @@ describe("acceptTeamsUpload", () => {
     });
     expect(text).toBe("File is 5 MB; max is 4 MB");
     expect(createWorkspace).not.toHaveBeenCalled();
-    expect(links.row).toBeNull();
+    expect(teamsConversations.row).toBeNull();
   });
 });

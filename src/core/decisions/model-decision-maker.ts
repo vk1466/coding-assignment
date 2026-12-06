@@ -109,7 +109,7 @@ export function readChoiceConfidence(
   return 0;
 }
 
-export class JevDecisionMaker implements DecisionMaker {
+export class ModelDecisionMaker implements DecisionMaker {
   private readonly pending = new WeakMap<DecisionInput, Promise<RawDecision>>();
 
   constructor(

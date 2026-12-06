@@ -4,7 +4,7 @@ import {
   missingDownloadMessage,
   nonCsvFileMessage,
   uploadedCsvMessage,
-} from "./messages";
+} from "./teams-replies";
 import type {
   TeamsConversationLink,
   TeamsConversationRepository,
@@ -27,7 +27,7 @@ export interface AcceptTeamsUploadInput {
   files: TeamsUploadFile[];
   existing: TeamsConversationLink | null;
   conversation: TeamsConversationTarget;
-  links: TeamsConversationRepository;
+  teamsConversations: TeamsConversationRepository;
   createWorkspace: () => Promise<{ id: string }>;
   download: (file: { downloadUrl: string }) => Promise<Uint8Array>;
   upload: (input: {
@@ -85,7 +85,7 @@ export async function acceptTeamsUpload(
     const created = await input.createWorkspace();
     workspaceId = created.id;
     createdId = created.id;
-    await input.links.link({
+    await input.teamsConversations.link({
       ...input.conversation,
       workspaceId,
       linkedAt: input.now ?? new Date(),

@@ -37,20 +37,20 @@ class MemoryLinks implements TeamsConversationRepository {
 }
 
 function input(
-  links: MemoryLinks,
+  teamsConversations: MemoryLinks,
   text: string,
   extras?: { sheets?: string[] },
 ) {
   return {
     text,
-    existing: links.row,
+    existing: teamsConversations.row,
     conversation,
     workspaces: {
       findById: (id: string) =>
         Promise.resolve(id === WORKSPACE_ID ? { id } : null),
     },
     sheetNames: () => Promise.resolve(extras?.sheets ?? ["sales", "inventory"]),
-    links,
+    teamsConversations,
     createWorkspace: (): Promise<{ id: string }> =>
       Promise.reject(new Error("createWorkspace was not expected")),
     now: NOW,
@@ -59,21 +59,23 @@ function input(
 
 describe("resolveTeamsTurn", () => {
   it("explains how to link when the conversation has no workspace", async () => {
-    const links = new MemoryLinks();
-    const turn = await resolveTeamsTurn(input(links, "what were sales?"));
+    const teamsConversations = new MemoryLinks();
+    const turn = await resolveTeamsTurn(
+      input(teamsConversations, "what were sales?"),
+    );
     expect(turn.action).toBe("reply");
     if (turn.action === "reply") {
       expect(turn.text).toContain("not linked");
       expect(turn.text).toContain("/w/<id>");
       expect(turn.text).toContain("coding-assignment-topaz.vercel.app");
     }
-    expect(links.row).toBeNull();
+    expect(teamsConversations.row).toBeNull();
   });
 
   it("links a workspace id or share link and replaces an existing link", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const missing = await resolveTeamsTurn(
-      input(links, "link not-a-workspace"),
+      input(teamsConversations, "link not-a-workspace"),
     );
     expect(missing).toMatchObject({ action: "reply" });
     if (missing.action === "reply") {
@@ -81,7 +83,7 @@ describe("resolveTeamsTurn", () => {
     }
 
     const unknown = await resolveTeamsTurn(
-      input(links, "link Abcdefghij1234567890_"),
+      input(teamsConversations, "link Abcdefghij1234567890_"),
     );
     expect(unknown.action).toBe("reply");
     if (unknown.action === "reply") {
@@ -89,7 +91,7 @@ describe("resolveTeamsTurn", () => {
     }
 
     const linked = await resolveTeamsTurn(
-      input(links, `link https://example.com/w/${WORKSPACE_ID}`, {
+      input(teamsConversations, `link https://example.com/w/${WORKSPACE_ID}`, {
         sheets: ["sales"],
       }),
     );
@@ -98,7 +100,7 @@ describe("resolveTeamsTurn", () => {
       expect(linked.text).toContain(WORKSPACE_ID);
       expect(linked.text).toContain("Sheets: sales");
     }
-    expect(links.row).toMatchObject({
+    expect(teamsConversations.row).toMatchObject({
       ...conversation,
       workspaceId: WORKSPACE_ID,
       linkedAt: NOW,
@@ -106,10 +108,10 @@ describe("resolveTeamsTurn", () => {
   });
 
   it("shows status for the linked workspace and unlinks it", async () => {
-    const links = new MemoryLinks();
-    await resolveTeamsTurn(input(links, `link ${WORKSPACE_ID}`));
+    const teamsConversations = new MemoryLinks();
+    await resolveTeamsTurn(input(teamsConversations, `link ${WORKSPACE_ID}`));
     const status = await resolveTeamsTurn(
-      input(links, "status", { sheets: ["sales", "inventory"] }),
+      input(teamsConversations, "status", { sheets: ["sales", "inventory"] }),
     );
     expect(status.action).toBe("reply");
     if (status.action === "reply") {
@@ -117,28 +119,32 @@ describe("resolveTeamsTurn", () => {
       expect(status.text).toContain("sales, inventory");
     }
 
-    const agent = await resolveTeamsTurn(input(links, "total sales by region"));
+    const agent = await resolveTeamsTurn(
+      input(teamsConversations, "total sales by region"),
+    );
     expect(agent).toEqual({
       action: "agent",
       workspaceId: WORKSPACE_ID,
       text: "total sales by region",
     });
 
-    const removed = await resolveTeamsTurn(input(links, "unlink"));
+    const removed = await resolveTeamsTurn(input(teamsConversations, "unlink"));
     expect(removed).toMatchObject({ action: "reply" });
     if (removed.action === "reply") {
       expect(removed.text).toContain("Unlinked");
     }
-    expect(links.row).toBeNull();
+    expect(teamsConversations.row).toBeNull();
 
-    const again = await resolveTeamsTurn(input(links, "what were sales?"));
+    const again = await resolveTeamsTurn(
+      input(teamsConversations, "what were sales?"),
+    );
     expect(again.action).toBe("reply");
   });
 
   it("creates a workspace with new and switches when one is already linked", async () => {
-    const links = new MemoryLinks();
+    const teamsConversations = new MemoryLinks();
     const created = await resolveTeamsTurn({
-      ...input(links, "new Sales"),
+      ...input(teamsConversations, "new Sales"),
       createWorkspace: () => Promise.resolve({ id: "created-workspace-1" }),
     });
     expect(created.action).toBe("reply");
@@ -148,14 +154,14 @@ describe("resolveTeamsTurn", () => {
       expect(created.text).toContain("/w/created-workspace-1");
       expect(created.text).not.toContain("Switched");
     }
-    expect(links.row).toMatchObject({
+    expect(teamsConversations.row).toMatchObject({
       ...conversation,
       workspaceId: "created-workspace-1",
       linkedAt: NOW,
     });
 
     const switched = await resolveTeamsTurn({
-      ...input(links, "NEW"),
+      ...input(teamsConversations, "NEW"),
       createWorkspace: () => Promise.resolve({ id: "created-workspace-2" }),
     });
     expect(switched.action).toBe("reply");
@@ -166,6 +172,6 @@ describe("resolveTeamsTurn", () => {
       expect(switched.text).toContain("Workspace id: created-workspace-2");
       expect(switched.text).toContain("/w/created-workspace-2");
     }
-    expect(links.row?.workspaceId).toBe("created-workspace-2");
+    expect(teamsConversations.row?.workspaceId).toBe("created-workspace-2");
   });
 });

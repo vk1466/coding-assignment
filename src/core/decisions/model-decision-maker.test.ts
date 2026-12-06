@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AiGatewayClient } from "@/lib/clients/ai-gateway";
 
-import { JevDecisionMaker } from "./jev-decision-maker";
+import { ModelDecisionMaker } from "./model-decision-maker";
 import type { DecisionInput, DecisionSheet } from "./types";
 
 const OPTIONS = [
@@ -102,7 +102,7 @@ function mockClient(script: {
   return { client: client as Pick<AiGatewayClient, "decide">, calls };
 }
 
-describe("JevDecisionMaker", () => {
+describe("ModelDecisionMaker", () => {
   it("uses typesafe confidence and answers both questions in one call", async () => {
     const { client, calls } = mockClient({
       choice: "spreadsheet_question",
@@ -110,7 +110,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.91,
       dataPrompt: 0.2,
     });
-    const maker = new JevDecisionMaker(client, () => Promise.resolve(sheets));
+    const maker = new ModelDecisionMaker(client, () => Promise.resolve(sheets));
     const intent = await maker.routeIntent(input);
     const answerability = await maker.checkAnswerable(input);
 
@@ -141,7 +141,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.9,
       dataPrompt: 0.1,
     });
-    const maker = new JevDecisionMaker(client, () => Promise.resolve(sheets));
+    const maker = new ModelDecisionMaker(client, () => Promise.resolve(sheets));
     const intent = await maker.routeIntent(input);
     expect(intent.intent).toBe("unclear");
     expect(intent.confidence).toBe(0.2);
@@ -155,7 +155,7 @@ describe("JevDecisionMaker", () => {
       dataPrompt: 0.1,
       metadata: false,
     });
-    const maker = new JevDecisionMaker(client, () => Promise.resolve(sheets));
+    const maker = new ModelDecisionMaker(client, () => Promise.resolve(sheets));
     const intent = await maker.routeIntent(input);
     expect(intent.intent).toBe("unclear");
     expect(intent.confidence).toBeCloseTo(0.4);
@@ -168,7 +168,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.1,
       dataPrompt: 0.1,
     });
-    const unsupportedMaker = new JevDecisionMaker(unsupported.client, () =>
+    const unsupportedMaker = new ModelDecisionMaker(unsupported.client, () =>
       Promise.resolve(sheets),
     );
     expect((await unsupportedMaker.routeIntent(input)).intent).toBe(
@@ -181,7 +181,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.1,
       dataPrompt: 0.9,
     });
-    const missingMaker = new JevDecisionMaker(missing.client, () =>
+    const missingMaker = new ModelDecisionMaker(missing.client, () =>
       Promise.resolve(sheets),
     );
     expect(await missingMaker.checkAnswerable(input)).toEqual({
@@ -198,7 +198,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.1,
       dataPrompt: 0.2,
     });
-    const reminderMaker = new JevDecisionMaker(reminder.client, () =>
+    const reminderMaker = new ModelDecisionMaker(reminder.client, () =>
       Promise.resolve(sheets),
     );
     expect((await reminderMaker.checkAnswerable(input)).applies).toBe(false);
@@ -209,7 +209,7 @@ describe("JevDecisionMaker", () => {
       answerable: 0.5,
       dataPrompt: 0.8,
     });
-    const promptMaker = new JevDecisionMaker(prompt.client, () =>
+    const promptMaker = new ModelDecisionMaker(prompt.client, () =>
       Promise.resolve(sheets),
     );
     expect(await promptMaker.checkAnswerable(input)).toEqual({
@@ -220,7 +220,7 @@ describe("JevDecisionMaker", () => {
   });
 
   it("lets a Jev failure reject so the chat agent can pass through", async () => {
-    const maker = new JevDecisionMaker(
+    const maker = new ModelDecisionMaker(
       { decide: vi.fn(() => Promise.reject(new Error("jev down"))) },
       () => Promise.resolve(sheets),
     );

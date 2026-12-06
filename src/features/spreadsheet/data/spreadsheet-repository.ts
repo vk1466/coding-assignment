@@ -20,7 +20,7 @@ import {
 import { previewCell, toDbValue } from "./cell-value";
 import { assertReadOnlySheetQuery, wrapCappedQuery } from "./sheet-query-guard";
 import { assertAffordablePlan } from "./sheet-query-plan";
-import { assertSqlName, assertTableName } from "./sql-ident";
+import { assertSqlName, assertTableName } from "./sql-identifier";
 
 const INSERT_BATCH = 200;
 const tableId = customAlphabet("abcdefghijklmnopqrstuvwxyz0123456789", 16);

@@ -77,8 +77,8 @@ async function downloadUpload(file: {
 
 async function handleIncoming(session: TeamsReplySession): Promise<void> {
   const id = requestId();
-  const links = getTeamsConversationRepository();
-  const existing = await links.findByConversationId(
+  const teamsConversations = getTeamsConversationRepository();
+  const existing = await teamsConversations.findByConversationId(
     session.target.conversationId,
   );
   if (session.files.length > 0) {
@@ -95,7 +95,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
         files: session.files,
         existing,
         conversation: session.target,
-        links,
+        teamsConversations,
         createWorkspace: openWorkspace,
         download: downloadUpload,
         upload: (file) => getSpreadsheetService().upload(file),
@@ -120,7 +120,7 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       workspaces: getWorkspaceRepository(),
       sheetNames: (workspaceId) =>
         getSpreadsheetService().listSheetNames(workspaceId),
-      links,
+      teamsConversations,
       createWorkspace: openWorkspace,
     });
   } catch (error) {

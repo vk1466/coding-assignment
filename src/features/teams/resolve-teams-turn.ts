@@ -10,7 +10,7 @@ import {
   statusMessage,
   unlinkedAckMessage,
   unlinkedMessage,
-} from "./messages";
+} from "./teams-replies";
 import type {
   TeamsConversationLink,
   TeamsConversationRepository,
@@ -30,7 +30,7 @@ export interface TeamsTurnInput {
     findById(id: string): Promise<{ id: string } | null>;
   };
   sheetNames(workspaceId: string): Promise<string[]>;
-  links: TeamsConversationRepository;
+  teamsConversations: TeamsConversationRepository;
   createWorkspace: () => Promise<{ id: string }>;
   now?: Date;
 }
@@ -42,7 +42,7 @@ export async function resolveTeamsTurn(
   const command = parseTeamsCommand(input.text);
   if (command.type === "new") {
     const created = await input.createWorkspace();
-    await input.links.link({
+    await input.teamsConversations.link({
       ...input.conversation,
       workspaceId: created.id,
       linkedAt: input.now ?? new Date(),
@@ -69,7 +69,7 @@ export async function resolveTeamsTurn(
     if (!workspace) {
       return { action: "reply", text: missingWorkspaceMessage() };
     }
-    await input.links.link({
+    await input.teamsConversations.link({
       ...input.conversation,
       workspaceId: id,
       linkedAt: input.now ?? new Date(),
@@ -82,7 +82,7 @@ export async function resolveTeamsTurn(
     if (!input.existing) {
       return { action: "reply", text: unlinkedMessage() };
     }
-    await input.links.unlink(input.conversation.conversationId);
+    await input.teamsConversations.unlink(input.conversation.conversationId);
     return { action: "reply", text: unlinkedAckMessage() };
   }
 
