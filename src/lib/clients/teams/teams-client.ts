@@ -63,12 +63,6 @@ export function readTeamsBotConfig(): TeamsBotConfig | null {
   return { appId, appPassword, tenantId };
 }
 
-let incoming: TeamsIncomingHandler | undefined;
-
-export function setTeamsIncomingHandler(handler: TeamsIncomingHandler): void {
-  incoming = handler;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -135,11 +129,14 @@ function sdkLogger(): ChatLogger {
   return bridge;
 }
 
-async function onIncoming(thread: Thread, message: Message): Promise<void> {
+async function onIncoming(
+  handler: TeamsIncomingHandler,
+  thread: Thread,
+  message: Message,
+): Promise<void> {
   if (message.author.isMe || message.author.isBot === true) return;
   const config = readTeamsBotConfig();
-  const handler = incoming;
-  if (!config || !handler) return;
+  if (!config) return;
   const target = addressFrom(thread.id, message.raw, config);
   if (!target) {
     logger.warn("teams.conversation.missing");
@@ -162,7 +159,7 @@ async function onIncoming(thread: Thread, message: Message): Promise<void> {
   });
 }
 
-function buildChat(config: TeamsBotConfig) {
+function buildChat(config: TeamsBotConfig, handler: TeamsIncomingHandler) {
   const created = new Chat({
     userName: "Bubblegum",
     logger: "silent",
@@ -177,15 +174,22 @@ function buildChat(config: TeamsBotConfig) {
     },
     state: createMemoryState(),
   });
-  created.onDirectMessage((thread, message) => onIncoming(thread, message));
-  created.onNewMention((thread, message) => onIncoming(thread, message));
+  created.onDirectMessage((thread, message) =>
+    onIncoming(handler, thread, message),
+  );
+  created.onNewMention((thread, message) =>
+    onIncoming(handler, thread, message),
+  );
   return created;
 }
 
 let chat: ReturnType<typeof buildChat> | undefined;
 
-function getChat(config: TeamsBotConfig): ReturnType<typeof buildChat> {
-  chat ??= buildChat(config);
+function getChat(
+  config: TeamsBotConfig,
+  handler: TeamsIncomingHandler,
+): ReturnType<typeof buildChat> {
+  chat ??= buildChat(config, handler);
   return chat;
 }
 
@@ -196,11 +200,16 @@ function getChat(config: TeamsBotConfig): ReturnType<typeof buildChat> {
  */
 export async function receiveTeamsWebhook(
   request: Request,
-  waitUntil: (task: Promise<unknown>) => void,
+  options: {
+    onIncoming: TeamsIncomingHandler;
+    waitUntil: (task: Promise<unknown>) => void;
+  },
 ): Promise<Response> {
   const config = readTeamsBotConfig();
   if (!config) return new Response(null, { status: 401 });
-  return getChat(config).webhooks.teams(request, { waitUntil });
+  return getChat(config, options.onIncoming).webhooks.teams(request, {
+    waitUntil: options.waitUntil,
+  });
 }
 
 /** Proactive Teams post from a stored conversation reference. */

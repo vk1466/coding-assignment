@@ -9,8 +9,12 @@ export {
   uploadSpreadsheetResponse,
 } from "./http";
 export { fileTooLargeMessage, SPREADSHEET_LIMITS } from "./limits";
-export { registerSpreadsheetChatTools } from "./register-chat-tools";
+export {
+  loadDecisionSheets,
+  registerSpreadsheetChatTools,
+} from "./register-chat-tools";
 export {
   getSpreadsheetService,
   listWorkspaceSheetNames,
 } from "./spreadsheet-factory";
+export { summarizeToolOutput } from "./tool-output-summary";

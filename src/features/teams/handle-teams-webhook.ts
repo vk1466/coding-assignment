@@ -4,12 +4,10 @@ import { after } from "next/server";
 
 import { getChatAgent } from "@/core/chat-agent";
 import { getConversationHistoryRepository } from "@/features/conversation";
-import { registerSchedulerChatTools } from "@/features/scheduler";
 import {
   fileTooLargeMessage,
   getSpreadsheetService,
   listWorkspaceSheetNames,
-  registerSpreadsheetChatTools,
   SPREADSHEET_LIMITS,
   SpreadsheetUserError,
 } from "@/features/spreadsheet";
@@ -17,7 +15,6 @@ import { createWorkspace, getWorkspaceRepository } from "@/features/workspace";
 import {
   downloadTeamsFile,
   receiveTeamsWebhook,
-  setTeamsIncomingHandler,
   TeamsFileTooLargeError,
   type TeamsReplySession,
 } from "@/lib/clients/teams";
@@ -27,9 +24,6 @@ import { acceptTeamsUpload } from "./accept-teams-upload";
 import { answerTeamsTurn } from "./answer-teams-turn";
 import { resolveTeamsTurn } from "./resolve-teams-turn";
 import { getTeamsConversationRepository } from "./teams-factory";
-
-registerSpreadsheetChatTools();
-registerSchedulerChatTools();
 
 function requestId(): string {
   return getRequestContext()?.requestId ?? crypto.randomUUID();
@@ -185,8 +179,10 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
 
 /** JWT-authenticated Teams webhook. Business logic stays out of the route. */
 export function handleTeamsWebhook(request: Request): Promise<Response> {
-  setTeamsIncomingHandler((session) => handleIncoming(session));
-  return receiveTeamsWebhook(request, (task) => {
-    after(() => task);
+  return receiveTeamsWebhook(request, {
+    onIncoming: (session) => handleIncoming(session),
+    waitUntil: (task) => {
+      after(() => task);
+    },
   });
 }

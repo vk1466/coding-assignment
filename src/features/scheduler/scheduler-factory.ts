@@ -1,7 +1,8 @@
 import "server-only";
 
-import { createChannelRegistry, WebInboxNotifier } from "./channel-notifier";
+import type { ChannelRegistry } from "./channel-notifier";
 import { DrizzleDeliveredMessageRepository } from "./data/delivered-message-repository";
+import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import { DrizzleScheduledMessageRepository } from "./data/scheduled-message-repository";
 import type { DeliveryDeps } from "./delivery";
 import { deliverDueScheduledMessageWith } from "./delivery";
@@ -34,16 +35,28 @@ export function getMessageScheduler(): MessageScheduler {
   return scheduler;
 }
 
-async function deliveryDeps(): Promise<DeliveryDeps> {
+type ChannelRegistryFactory = (
+  messages: ScheduledMessageRepository,
+) => ChannelRegistry;
+
+let channelRegistryFactory: ChannelRegistryFactory | undefined;
+
+/** The composition root supplies the channel notifiers. See `app/wiring.ts`. */
+export function registerChannelRegistry(factory: ChannelRegistryFactory): void {
+  channelRegistryFactory = factory;
+}
+
+function deliveryDeps(): DeliveryDeps {
+  if (!channelRegistryFactory) {
+    throw new Error(
+      "Scheduled delivery channels are not wired. Load @/app/wiring first.",
+    );
+  }
   const scheduled = getScheduledMessageRepository();
-  const { createTeamsNotifier } = await import("@/features/teams");
   return {
     messages: scheduled,
     prompts: new ChatAgentPromptRunner(),
-    notifiers: createChannelRegistry({
-      web: new WebInboxNotifier(scheduled),
-      teams: createTeamsNotifier(scheduled),
-    }),
+    notifiers: channelRegistryFactory(scheduled),
   };
 }
 
@@ -52,9 +65,5 @@ export async function deliverDueScheduledMessage(
   messageId: string,
   workspaceId: string,
 ): Promise<void> {
-  await deliverDueScheduledMessageWith(
-    messageId,
-    workspaceId,
-    await deliveryDeps(),
-  );
+  await deliverDueScheduledMessageWith(messageId, workspaceId, deliveryDeps());
 }

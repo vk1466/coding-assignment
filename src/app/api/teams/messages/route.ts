@@ -1,3 +1,5 @@
+import "@/app/wiring";
+
 import { handleTeamsWebhook } from "@/features/teams";
 import { withObservability } from "@/lib/observability";
 

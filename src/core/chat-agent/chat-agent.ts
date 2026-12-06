@@ -1,3 +1,4 @@
+import type { Channel } from "@/core/channels";
 import {
   buildTurnSnapshot,
   DECISION_TIMEOUT_MS,
@@ -18,7 +19,7 @@ import type {
 } from "@/lib/clients/ai-gateway";
 import { logger } from "@/lib/observability";
 
-export type ChatChannel = "web" | "teams";
+export type ChatChannel = Channel;
 
 export interface ChatContext {
   requestId: string;

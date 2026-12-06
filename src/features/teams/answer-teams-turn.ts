@@ -4,12 +4,13 @@ import {
   runWithConversationHistory,
   toolNoteFromResults,
 } from "@/features/conversation";
+import { summarizeToolOutput } from "@/features/spreadsheet";
 import type { StreamTextResponse } from "@/lib/clients/ai-gateway";
 
 async function noteFromStream(stream: StreamTextResponse): Promise<string> {
   try {
     const results = await stream.toolResults;
-    return toolNoteFromResults(results);
+    return toolNoteFromResults(results, summarizeToolOutput);
   } catch {
     return "";
   }

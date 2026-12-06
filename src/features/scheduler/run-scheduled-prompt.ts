@@ -1,7 +1,6 @@
 import "server-only";
 
 import { type ChatChannel, getChatAgent } from "@/core/chat-agent";
-import { registerSpreadsheetChatTools } from "@/features/spreadsheet";
 import type { StreamTextResponse } from "@/lib/clients/ai-gateway";
 
 export interface ScheduledPromptRequest {
@@ -23,7 +22,6 @@ async function answerText(result: StreamTextResponse): Promise<string> {
 /** Re-runs the chat agent so a scheduled question sees current sheet data. */
 export class ChatAgentPromptRunner implements ScheduledPromptRunner {
   async run(input: ScheduledPromptRequest): Promise<string> {
-    registerSpreadsheetChatTools();
     const result = await getChatAgent().respond({
       messages: [{ role: "user", content: input.prompt }],
       context: {

@@ -1,5 +1,7 @@
-export const DELIVERY_CHANNELS = ["web", "teams"] as const;
-export type DeliveryChannel = (typeof DELIVERY_CHANNELS)[number];
+import { type Channel, CHANNELS } from "@/core/channels";
+
+export const DELIVERY_CHANNELS = CHANNELS;
+export type DeliveryChannel = Channel;
 
 export const MESSAGE_KINDS = ["text", "prompt"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
