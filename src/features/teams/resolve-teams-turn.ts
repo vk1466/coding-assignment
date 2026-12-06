@@ -2,12 +2,13 @@ import { isWorkspaceId, workspaceIdFromInput } from "@/core/workspace";
 
 import { parseTeamsCommand } from "./commands";
 import {
-  filesMessage,
-  freshWorkspaceMessage,
-  helpMessage,
-  invalidOpenMessage,
-  openedWorkspaceMessage,
-  type TeamsListedSheet,
+  createdWorkspaceMessage,
+  invalidWorkspaceMessage,
+  linkedMessage,
+  linkUsageMessage,
+  missingWorkspaceMessage,
+  statusMessage,
+  unlinkedAckMessage,
   unlinkedMessage,
 } from "./teams-replies";
 import type {
@@ -16,17 +17,9 @@ import type {
   TeamsConversationTarget,
 } from "./types";
 
-export type TeamsCommandName = "new" | "files" | "open" | "help";
-
-export type TeamsCommandOutcome = "ok" | "invalid" | "unlinked";
-
 export type TeamsTurnResult =
   | { action: "ignore" }
-  | {
-      action: "reply";
-      text: string;
-      command?: { name: TeamsCommandName; outcome: TeamsCommandOutcome };
-    }
+  | { action: "reply"; text: string }
   | { action: "agent"; workspaceId: string; text: string };
 
 export interface TeamsTurnInput {
@@ -36,64 +29,72 @@ export interface TeamsTurnInput {
   workspaces: {
     findById(id: string): Promise<{ id: string } | null>;
   };
-  sheets(workspaceId: string): Promise<TeamsListedSheet[]>;
+  sheetNames(workspaceId: string): Promise<string[]>;
   teamsConversations: TeamsConversationRepository;
   createWorkspace: () => Promise<{ id: string }>;
   now?: Date;
 }
 
-function reply(
-  text: string,
-  name: TeamsCommandName,
-  outcome: TeamsCommandOutcome,
-): TeamsTurnResult {
-  return { action: "reply", text, command: { name, outcome } };
-}
-
-/** Commands run before the agent. Anything else is a normal question. */
+/** Commands, and whether this conversation may call the agent. */
 export async function resolveTeamsTurn(
   input: TeamsTurnInput,
 ): Promise<TeamsTurnResult> {
   const command = parseTeamsCommand(input.text);
   if (command.type === "new") {
-    const previousId = input.existing?.workspaceId ?? null;
     const created = await input.createWorkspace();
     await input.teamsConversations.link({
       ...input.conversation,
       workspaceId: created.id,
       linkedAt: input.now ?? new Date(),
     });
-    return reply(freshWorkspaceMessage(created.id, previousId), "new", "ok");
+    return {
+      action: "reply",
+      text: createdWorkspaceMessage(
+        created.id,
+        input.existing?.workspaceId ?? null,
+        command.name,
+      ),
+    };
   }
 
-  if (command.type === "files") {
-    if (!input.existing) {
-      return reply(unlinkedMessage(), "files", "unlinked");
+  if (command.type === "link") {
+    if (!command.workspace) {
+      return { action: "reply", text: linkUsageMessage() };
     }
-    const sheets = await input.sheets(input.existing.workspaceId);
-    return reply(filesMessage(sheets), "files", "ok");
-  }
-
-  if (command.type === "open") {
-    const id = workspaceIdFromInput(command.link);
+    const id = workspaceIdFromInput(command.workspace);
     if (!isWorkspaceId(id)) {
-      return reply(invalidOpenMessage(), "open", "invalid");
+      return { action: "reply", text: invalidWorkspaceMessage() };
     }
     const workspace = await input.workspaces.findById(id);
     if (!workspace) {
-      return reply(invalidOpenMessage(), "open", "invalid");
+      return { action: "reply", text: missingWorkspaceMessage() };
     }
     await input.teamsConversations.link({
       ...input.conversation,
       workspaceId: id,
       linkedAt: input.now ?? new Date(),
     });
-    const sheets = await input.sheets(id);
-    return reply(openedWorkspaceMessage(sheets), "open", "ok");
+    const sheets = await input.sheetNames(id);
+    return { action: "reply", text: linkedMessage(id, sheets) };
+  }
+
+  if (command.type === "unlink") {
+    if (!input.existing) {
+      return { action: "reply", text: unlinkedMessage() };
+    }
+    await input.teamsConversations.unlink(input.conversation.conversationId);
+    return { action: "reply", text: unlinkedAckMessage() };
   }
 
   if (command.type === "help") {
-    return reply(helpMessage(), "help", "ok");
+    if (!input.existing) {
+      return { action: "reply", text: unlinkedMessage() };
+    }
+    const sheets = await input.sheetNames(input.existing.workspaceId);
+    return {
+      action: "reply",
+      text: statusMessage(input.existing.workspaceId, sheets),
+    };
   }
 
   if (command.text.length === 0) {

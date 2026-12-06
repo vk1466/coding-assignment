@@ -96,10 +96,6 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("delivered back to this conversation");
     expect(prompt).toContain("CSV sent in a personal chat");
     expect(prompt).toContain("Group chats and channels upload on the website");
-    expect(prompt).toContain("new starts a fresh workspace");
-    expect(prompt).toContain("open followed by a share link");
-    expect(prompt).toContain("files lists the sheets");
-    expect(prompt).toContain("Do not say you cannot create a workspace");
     expect(prompt).not.toContain("File uploads are not accepted");
     expect(prompt).not.toContain("workspace inbox");
   });
