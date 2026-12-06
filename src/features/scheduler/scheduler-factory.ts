@@ -1,7 +1,10 @@
 import "server-only";
 
 import type { ChannelRegistry } from "./channel-notifier";
-import { DrizzleDeliveredMessageRepository } from "./data/delivered-message-repository";
+import {
+  type DeliveredMessageRepository,
+  DrizzleDeliveredMessageRepository,
+} from "./data/delivered-message-repository";
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import { DrizzleScheduledMessageRepository } from "./data/scheduled-message-repository";
 import type { DeliveryDeps } from "./delivery";
@@ -13,16 +16,16 @@ import {
 import { ChatAgentPromptRunner } from "./run-scheduled-prompt";
 import { WorkflowDeliveryStarter } from "./scheduled-delivery-starter";
 
-let messages: DrizzleScheduledMessageRepository | undefined;
-let delivered: DrizzleDeliveredMessageRepository | undefined;
+let messages: ScheduledMessageRepository | undefined;
+let delivered: DeliveredMessageRepository | undefined;
 let scheduler: MessageScheduler | undefined;
 
-export function getScheduledMessageRepository(): DrizzleScheduledMessageRepository {
+export function getScheduledMessageRepository(): ScheduledMessageRepository {
   messages ??= new DrizzleScheduledMessageRepository();
   return messages;
 }
 
-export function getDeliveredMessageRepository(): DrizzleDeliveredMessageRepository {
+export function getDeliveredMessageRepository(): DeliveredMessageRepository {
   delivered ??= new DrizzleDeliveredMessageRepository();
   return delivered;
 }

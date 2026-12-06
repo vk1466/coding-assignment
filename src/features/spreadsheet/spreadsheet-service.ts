@@ -106,6 +106,12 @@ export class SpreadsheetService {
     return this.spreadsheets.listSheetCatalog(workspaceId);
   }
 
+  /** Sheet names for a workspace, in catalog order. */
+  async listSheetNames(workspaceId: string): Promise<string[]> {
+    const entries = await this.listSheetCatalog(workspaceId);
+    return entries.map((entry) => entry.sheetName);
+  }
+
   querySheets(
     workspaceId: string,
     statement: string,

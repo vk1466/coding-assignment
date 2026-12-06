@@ -11,15 +11,17 @@ import {
 } from "./data/workspace-repository";
 import { LinkBasedWorkspaceAccess } from "./link-based-workspace-access";
 
+let repository: WorkspaceRepository | undefined;
+
+/** Lazy singleton. */
+export function getWorkspaceRepository(): WorkspaceRepository {
+  repository ??= new DrizzleWorkspaceRepository();
+  return repository;
+}
+
+/** Access is built per request because the cookie writer is request-scoped. */
 export function createWorkspaceAccess(
   cookies: WorkspaceCookieWriter,
 ): WorkspaceAccess {
-  return new LinkBasedWorkspaceAccess(
-    new DrizzleWorkspaceRepository(),
-    cookies,
-  );
-}
-
-export function getWorkspaceRepository(): WorkspaceRepository {
-  return new DrizzleWorkspaceRepository();
+  return new LinkBasedWorkspaceAccess(getWorkspaceRepository(), cookies);
 }

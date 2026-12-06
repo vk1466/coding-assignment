@@ -7,7 +7,6 @@ import { getConversationHistoryRepository } from "@/features/conversation";
 import {
   fileTooLargeMessage,
   getSpreadsheetService,
-  listWorkspaceSheetNames,
   SPREADSHEET_LIMITS,
   SpreadsheetUserError,
 } from "@/features/spreadsheet";
@@ -115,7 +114,8 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
       existing,
       conversation: session.target,
       workspaces: getWorkspaceRepository(),
-      sheetNames: listWorkspaceSheetNames,
+      sheetNames: (workspaceId) =>
+        getSpreadsheetService().listSheetNames(workspaceId),
       links,
       createWorkspace: openWorkspace,
     });

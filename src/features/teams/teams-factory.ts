@@ -1,11 +1,27 @@
 import "server-only";
 
+import { sendTeamsMarkdown } from "@/lib/clients/teams";
+
 import { DrizzleTeamsConversationRepository } from "./data/teams-conversation-repository";
+import {
+  type TeamsDeliveryRecord,
+  type TeamsMessageSender,
+  TeamsNotifier,
+} from "./teams-notifier";
 import type { TeamsConversationRepository } from "./types";
 
-let links: TeamsConversationRepository | undefined;
+let conversations: TeamsConversationRepository | undefined;
 
 export function getTeamsConversationRepository(): TeamsConversationRepository {
-  links ??= new DrizzleTeamsConversationRepository();
-  return links;
+  conversations ??= new DrizzleTeamsConversationRepository();
+  return conversations;
+}
+
+export function createTeamsNotifier(
+  messages: TeamsDeliveryRecord,
+  sender: TeamsMessageSender = {
+    sendMarkdown: sendTeamsMarkdown,
+  },
+): TeamsNotifier {
+  return new TeamsNotifier(messages, sender);
 }

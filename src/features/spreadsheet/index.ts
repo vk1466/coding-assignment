@@ -13,8 +13,5 @@ export {
   loadDecisionSheets,
   registerSpreadsheetChatTools,
 } from "./register-chat-tools";
-export {
-  getSpreadsheetService,
-  listWorkspaceSheetNames,
-} from "./spreadsheet-factory";
+export { getSpreadsheetService } from "./spreadsheet-factory";
 export { summarizeToolOutput } from "./tool-output-summary";
