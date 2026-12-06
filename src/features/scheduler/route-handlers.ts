@@ -1,8 +1,10 @@
 import "server-only";
 
 import { withWorkspace } from "@/features/workspace";
+import { jsonError } from "@/lib/http/route-responses";
 
 import { toInboxView } from "./inbox-view";
+import { parseScheduleId } from "./schedule-id";
 import {
   getDeliveredMessageRepository,
   getMessageScheduler,
@@ -33,8 +35,12 @@ export function markInboxReadResponse(request: Request): Promise<Response> {
 
 export function cancelScheduledMessageResponse(
   request: Request,
-  messageId: string,
+  rawMessageId: string,
 ): Promise<Response> {
+  const messageId = parseScheduleId(rawMessageId);
+  if (!messageId) {
+    return Promise.resolve(jsonError("Invalid scheduled message id.", 400));
+  }
   return withWorkspace(request, async ({ workspace }) => {
     const canceled = await getMessageScheduler().cancel(
       workspace.id,
