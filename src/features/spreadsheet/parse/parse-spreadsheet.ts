@@ -19,6 +19,12 @@ function normalizeCell(value: unknown): CellValue {
   if (typeof value === "boolean") return value;
   if (value instanceof Date) return value;
   if (typeof value === "string") {
+    if (value.includes("\u0000")) {
+      throw new SpreadsheetUserError(
+        "Couldn't parse that file. Upload a CSV or Excel workbook.",
+        400,
+      );
+    }
     const trimmed = value.trim();
     return trimmed.length === 0 ? null : trimmed;
   }
@@ -33,6 +39,54 @@ function headerText(value: CellValue): string {
   if (value === null) return "";
   if (value instanceof Date) return value.toISOString();
   return String(value);
+}
+
+function parseFailure(fileName: string): SpreadsheetUserError {
+  if (fileName.toLowerCase().endsWith(".csv")) {
+    return new SpreadsheetUserError(
+      "Couldn't parse that CSV. Upload a UTF-8 CSV or an Excel file.",
+      400,
+    );
+  }
+  return new SpreadsheetUserError(
+    "Could not read this file. Upload a CSV or Excel workbook.",
+    400,
+  );
+}
+
+/** CSV must be UTF-8. A BOM is removed. Binary bytes are a parse error. */
+function csvText(bytes: Uint8Array, fileName: string): string {
+  if (bytes.includes(0)) throw parseFailure(fileName);
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw parseFailure(fileName);
+  }
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const sample = Math.min(text.length, 4096);
+  for (let index = 0; index < sample; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code === 9 || code === 10 || code === 13) continue;
+    if (code < 32) throw parseFailure(fileName);
+  }
+  return text;
+}
+
+function readWorkbook(fileName: string, bytes: Uint8Array): XLSX.WorkBook {
+  const csv = fileName.toLowerCase().endsWith(".csv");
+  try {
+    if (csv) {
+      return XLSX.read(csvText(bytes, fileName), {
+        type: "string",
+        cellDates: true,
+      });
+    }
+    return XLSX.read(bytes, { type: "array", cellDates: true });
+  } catch (error) {
+    if (error instanceof SpreadsheetUserError) throw error;
+    throw parseFailure(fileName);
+  }
 }
 
 function sheetLabel(
@@ -89,19 +143,11 @@ function parseMatrix(
   return { sheetName, columns, rows };
 }
 
-export function parseSpreadsheet(
+function parseWorkbook(
   input: { fileName: string; bytes: Uint8Array },
-  limits: SpreadsheetLimits = SPREADSHEET_LIMITS,
+  limits: SpreadsheetLimits,
 ): ParsedSpreadsheet {
-  let workbook: XLSX.WorkBook;
-  try {
-    workbook = XLSX.read(input.bytes, { type: "array", cellDates: true });
-  } catch {
-    throw new SpreadsheetUserError(
-      "Could not read this file. Upload a CSV or Excel workbook.",
-      400,
-    );
-  }
+  const workbook = readWorkbook(input.fileName, input.bytes);
 
   const sheets: ParsedSheet[] = [];
   const names = workbook.SheetNames;
@@ -126,4 +172,16 @@ export function parseSpreadsheet(
     throw new SpreadsheetUserError("The file has no rows to import.", 400);
   }
   return { sheets };
+}
+
+export function parseSpreadsheet(
+  input: { fileName: string; bytes: Uint8Array },
+  limits: SpreadsheetLimits = SPREADSHEET_LIMITS,
+): ParsedSpreadsheet {
+  try {
+    return parseWorkbook(input, limits);
+  } catch (error) {
+    if (error instanceof SpreadsheetUserError) throw error;
+    throw parseFailure(input.fileName);
+  }
 }

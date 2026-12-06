@@ -91,6 +91,66 @@ describe("parseSpreadsheet", () => {
     expect(parsed.sheets[1]?.rows.length).toBeGreaterThan(0);
   });
 
+  it("keeps unicode headers as display names and unicode cell text", () => {
+    const parsed = csv("名前,🎉 amount,café\n太郎,12,ok\n", "unicode.csv");
+    expect(
+      parsed.sheets[0]?.columns.map((column) => ({
+        name: column.name,
+        sqlName: column.sqlName,
+      })),
+    ).toEqual([
+      { name: "名前", sqlName: "col" },
+      { name: "🎉 amount", sqlName: "amount" },
+      { name: "café", sqlName: "cafe" },
+    ]);
+    expect(parsed.sheets[0]?.rows[0]?.[0]).toBe("太郎");
+    expect(parsed.sheets[0]?.rows[0]?.[2]).toBe("ok");
+  });
+
+  it("strips a UTF-8 BOM before reading the header", () => {
+    const body = new TextEncoder().encode("id,val\n1,a\n");
+    const bytes = new Uint8Array(body.length + 3);
+    bytes.set([0xef, 0xbb, 0xbf], 0);
+    bytes.set(body, 3);
+    const parsed = parseSpreadsheet({ fileName: "bom.csv", bytes });
+    expect(parsed.sheets[0]?.columns.map((column) => column.name)).toEqual([
+      "id",
+      "val",
+    ]);
+    expect(parsed.sheets[0]?.columns.map((column) => column.sqlName)).toEqual([
+      "id",
+      "val",
+    ]);
+  });
+
+  it("still splits a semicolon-delimited csv", () => {
+    const parsed = csv("a;b;c\n1;2;3\n", "semi.csv");
+    expect(parsed.sheets[0]?.columns.map((column) => column.sqlName)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(parsed.sheets[0]?.rows).toEqual([[1, 2, 3]]);
+  });
+
+  it("rejects a binary file renamed to csv as a 400 parse error", () => {
+    const bytes = new Uint8Array(256);
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = (index * 17 + 9) % 256;
+    }
+    expect(() => parseSpreadsheet({ fileName: "fake.csv", bytes })).toThrow(
+      SpreadsheetUserError,
+    );
+    try {
+      parseSpreadsheet({ fileName: "fake.csv", bytes });
+    } catch (error) {
+      expect(error).toMatchObject({
+        status: 400,
+        message: expect.stringMatching(/Couldn't parse that CSV/) as string,
+      });
+    }
+  });
+
   it("rejects empty files, bad workbooks, and sheets over the row limit", () => {
     expect(() => csv("")).toThrow(SpreadsheetUserError);
     expect(() => csv("")).toThrow(/no rows to import/);
