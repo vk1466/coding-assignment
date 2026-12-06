@@ -1,3 +1,4 @@
+import { hideInternalTables } from "@/core/public-error";
 import { isRecord } from "@/lib/type-guards";
 
 export interface ToolActivity {
@@ -13,14 +14,19 @@ function readSql(value: unknown): string | undefined {
   return sql.length > 0 ? sql : undefined;
 }
 
-function readSheetNames(value: unknown): string | undefined {
-  if (!isRecord(value) || !Array.isArray(value.sheets)) return undefined;
+function sheetNameList(value: unknown): string[] {
+  if (!isRecord(value) || !Array.isArray(value.sheets)) return [];
   const names: string[] = [];
   for (const sheet of value.sheets) {
     if (!isRecord(sheet) || typeof sheet.sheetName !== "string") continue;
     const name = sheet.sheetName.trim();
     if (name.length > 0 && !names.includes(name)) names.push(name);
   }
+  return names;
+}
+
+function readSheetNames(value: unknown): string | undefined {
+  const names = sheetNameList(value);
   return names.length > 0 ? names.join(", ") : undefined;
 }
 
@@ -38,8 +44,13 @@ function failureLabel(name: string): string {
   return "Couldn't finish that step";
 }
 
-function toolLabel(name: string, state: string, output: unknown): string {
-  if (state === "output-error") return failureLabel(name);
+function toolLabel(
+  name: string,
+  failed: boolean,
+  state: string,
+  output: unknown,
+): string {
+  if (failed) return failureLabel(name);
   if (name === "listSheets") {
     return state === "output-available" ? "Listed sheets" : "Listing sheets…";
   }
@@ -65,14 +76,18 @@ export function toolActivityFromPart(part: unknown): ToolActivity | null {
         : null;
   if (!name || typeof part.toolCallId !== "string") return null;
   const state = typeof part.state === "string" ? part.state : "";
-  const failed = state === "output-error";
-  const sql =
+  const rejected = isRecord(part.output) && part.output.ok === false;
+  const failed = state === "output-error" || rejected;
+  const rawSql =
     !failed && name === "querySheets"
       ? (readSql(part.output) ?? readSql(part.input))
       : undefined;
+  const sql = rawSql
+    ? hideInternalTables(rawSql, sheetNameList(part.output))
+    : undefined;
   return {
     id: part.toolCallId,
-    label: toolLabel(name, state, part.output),
+    label: toolLabel(name, failed, state, part.output),
     ...(sql ? { sql } : {}),
     truncated:
       state === "output-available" &&

@@ -18,6 +18,7 @@ import {
   type UIMessage,
 } from "ai";
 
+import { createLeakScrubber, scrubClientData } from "@/core/public-error";
 import { env } from "@/lib/config/env";
 import {
   logger,
@@ -306,6 +307,92 @@ class AiSdkGatewayClient implements AiGatewayClient {
   }
 }
 
+function chunkId(chunk: Record<string, unknown>, fallback: string): string {
+  const id = chunk.id ?? chunk.toolCallId;
+  return typeof id === "string" && id.length > 0 ? id : fallback;
+}
+
+/**
+ * The model already consumed the original tool results. This copy is what
+ * the browser receives, without guard text or internal table names.
+ */
+function redactUiStream<T>(stream: ReadableStream<T>): ReadableStream<T> {
+  const textScrubbers = new Map<
+    string,
+    ReturnType<typeof createLeakScrubber>
+  >();
+  const toolScrubbers = new Map<
+    string,
+    ReturnType<typeof createLeakScrubber>
+  >();
+  const scrubberFor = (
+    group: Map<string, ReturnType<typeof createLeakScrubber>>,
+    id: string,
+  ): ReturnType<typeof createLeakScrubber> => {
+    const existing = group.get(id);
+    if (existing) return existing;
+    const created = createLeakScrubber();
+    group.set(id, created);
+    return created;
+  };
+  return stream.pipeThrough(
+    new TransformStream<T, T>({
+      transform(chunk, controller) {
+        if (!isRecord(chunk) || typeof chunk.type !== "string") {
+          controller.enqueue(chunk);
+          return;
+        }
+        if (
+          chunk.type === "tool-input-delta" &&
+          typeof chunk.inputTextDelta === "string"
+        ) {
+          const next = scrubberFor(toolScrubbers, chunkId(chunk, "tool")).push(
+            chunk.inputTextDelta,
+          );
+          if (next.length > 0) {
+            controller.enqueue({ ...chunk, inputTextDelta: next });
+          }
+          return;
+        }
+        if (chunk.type === "tool-input-available") {
+          const scrubber = toolScrubbers.get(chunkId(chunk, "tool"));
+          const flushed = scrubber?.flush() ?? "";
+          toolScrubbers.delete(chunkId(chunk, "tool"));
+          if (flushed.length > 0) {
+            controller.enqueue({
+              type: "tool-input-delta",
+              toolCallId: chunk.toolCallId,
+              inputTextDelta: flushed,
+            } as T);
+          }
+          controller.enqueue(scrubClientData(chunk) as T);
+          return;
+        }
+        if (chunk.type === "text-delta" && typeof chunk.delta === "string") {
+          const next = scrubberFor(textScrubbers, chunkId(chunk, "text")).push(
+            chunk.delta,
+          );
+          if (next.length > 0) {
+            controller.enqueue({ ...chunk, delta: next });
+          }
+          return;
+        }
+        if (chunk.type === "text-end") {
+          const id = chunkId(chunk, "text");
+          const flushed = textScrubbers.get(id)?.flush() ?? "";
+          textScrubbers.delete(id);
+          if (flushed.length > 0) {
+            controller.enqueue({ type: "text-delta", id, delta: flushed } as T);
+          }
+          controller.enqueue(chunk);
+          return;
+        }
+        controller.enqueue(scrubClientData(chunk) as T);
+      },
+    }),
+  );
+}
+
 /** Turn a model stream into the UI message stream response `useChat` expects. */
 export function toUiMessageStreamResponse(
   result: StreamTextResponse,
@@ -314,17 +401,19 @@ export function toUiMessageStreamResponse(
 ): Response {
   return createUIMessageStreamResponse({
     ...(headers ? { headers } : {}),
-    stream: toUIMessageStream({
-      stream: result.stream,
-      ...(messageMetadata
-        ? {
-            messageMetadata: ({ part }) =>
-              part.type === "start" || part.type === "finish"
-                ? messageMetadata
-                : undefined,
-          }
-        : {}),
-    }),
+    stream: redactUiStream(
+      toUIMessageStream({
+        stream: result.stream,
+        ...(messageMetadata
+          ? {
+              messageMetadata: ({ part }) =>
+                part.type === "start" || part.type === "finish"
+                  ? messageMetadata
+                  : undefined,
+            }
+          : {}),
+      }),
+    ),
   });
 }
 

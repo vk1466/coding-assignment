@@ -4,7 +4,10 @@ export function summarizeToolOutput(output: unknown): string {
     return "";
   }
   const record = output as Record<string, unknown>;
-  if (typeof record.error === "string" && record.error.trim().length > 0) {
+  if (
+    record.ok === false ||
+    (typeof record.error === "string" && record.error.trim().length > 0)
+  ) {
     return "failed";
   }
   if (Array.isArray(record.spreadsheets)) {

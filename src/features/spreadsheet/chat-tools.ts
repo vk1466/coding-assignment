@@ -64,16 +64,20 @@ function toListPayload(entries: SheetCatalogEntry[]): SpreadsheetListPayload {
   return { spreadsheets: [...groups.values()] };
 }
 
-function toolError(
+interface QuerySheetFailure {
+  ok: false;
+  retryHint: string;
+}
+
+function queryFailure(
   error: unknown,
   catalog: readonly SheetCatalogEntry[],
-): Error {
-  if (error instanceof SheetQueryError) {
-    return new Error(withModelQueryError(error.message, catalog));
-  }
-  return new Error(
-    "The query failed. Check the table and column names from listSheets and try again.",
-  );
+): QuerySheetFailure {
+  const message =
+    error instanceof SheetQueryError
+      ? error.message
+      : "The query failed. Check the table and column names from listSheets and try again.";
+  return { ok: false, retryHint: withModelQueryError(message, catalog) };
 }
 
 /**
@@ -94,9 +98,11 @@ export function createSpreadsheetChatTools(input: {
         spreadsheets.listSheetCatalog(workspaceId).then(toListPayload),
     }),
     querySheets: defineChatTool({
-      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. If the user asks you to run a statement, call this immediately, including select version(). Do not ask the user to confirm. The denylist refuses disallowed functions. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. On error, fix the SQL and call this once more.`,
+      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. Never call system or version functions. Do not ask the user to confirm. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. If the result is ok false, read retryHint, fix the SQL, and call this once more.`,
       inputSchema: queryInput,
-      execute: async ({ sql }): Promise<SheetQueryResult> => {
+      execute: async ({
+        sql,
+      }): Promise<SheetQueryResult | QuerySheetFailure> => {
         try {
           return await spreadsheets.querySheets(workspaceId, sql);
         } catch (error) {
@@ -105,7 +111,7 @@ export function createSpreadsheetChatTools(input: {
             isUndefinedColumnError(error.message)
               ? await spreadsheets.listSheetCatalog(workspaceId).catch(() => [])
               : [];
-          throw toolError(error, catalog);
+          return queryFailure(error, catalog);
         }
       },
     }),

@@ -11,6 +11,7 @@ import {
   type SheetQueryResult,
   type SpreadsheetSummary,
 } from "@/features/spreadsheet/types";
+import { isRecord } from "@/lib/type-guards";
 
 const TABLE = "s_abcdefghijklmnop";
 
@@ -95,6 +96,21 @@ function toolsFor(workspaceId: string) {
   });
 }
 
+async function failureHint(sql: string): Promise<string> {
+  const result = (await toolsFor("workspace-a").querySheets.execute(
+    { sql },
+    options,
+  )) as unknown;
+  if (
+    !isRecord(result) ||
+    result.ok !== false ||
+    typeof result.retryHint !== "string"
+  ) {
+    throw new Error("expected a query failure");
+  }
+  return result.retryHint;
+}
+
 describe("spreadsheet chat tools", () => {
   it("lists sheets for the request workspace only", async () => {
     const listed = await toolsFor("workspace-a").listSheets.execute(
@@ -158,47 +174,27 @@ describe("spreadsheet chat tools", () => {
     });
   });
 
-  it("returns a tool error the model can retry", async () => {
-    const query = toolsFor("workspace-a").querySheets;
+  it("returns a retry hint instead of a client error when the query is rejected", async () => {
+    await expect(failureHint("select version()")).resolves.toMatch(
+      /not allowed/i,
+    );
+    const readOnly = await failureHint(`delete from sheet_data.${TABLE}`);
+    expect(readOnly).toMatch(/read-only/i);
+    expect(readOnly).toMatch(/Do not state numbers from this rejected query/);
     await expect(
-      query.execute({ sql: `delete from sheet_data.${TABLE}` }, options),
-    ).rejects.toThrow(/read-only/i);
+      failureHint("select * from information_schema.tables"),
+    ).resolves.toMatch(/sheet_data/i);
     await expect(
-      query.execute({ sql: `delete from sheet_data.${TABLE}` }, options),
-    ).rejects.toThrow(/Do not state numbers from this rejected query/);
-    await expect(
-      query.execute(
-        { sql: "select * from information_schema.tables" },
-        options,
-      ),
-    ).rejects.toThrow(/sheet_data/i);
-    await expect(
-      query.execute(
-        { sql: "select * from sheet_data.s_zzzzzzzzzzzzzzzz" },
-        options,
-      ),
-    ).rejects.toThrow(/not in this workspace/i);
+      failureHint("select * from sheet_data.s_zzzzzzzzzzzzzzzz"),
+    ).resolves.toMatch(/not in this workspace/i);
   });
 
   it("tells the model the valid SQL columns when a header is not a column", async () => {
-    const query = toolsFor("workspace-a").querySheets;
-    await expect(
-      query.execute(
-        { sql: `select "Order ID" from sheet_data.${TABLE}` },
-        options,
-      ),
-    ).rejects.toThrow(/order_id \(header 'Order ID'\)/);
-    await expect(
-      query.execute(
-        { sql: `select "Order ID" from sheet_data.${TABLE}` },
-        options,
-      ),
-    ).rejects.toThrow(/unit_price \(header 'Unit Price'\)/);
-    await expect(
-      query.execute(
-        { sql: `select "Order ID" from sheet_data.${TABLE}` },
-        options,
-      ),
-    ).rejects.toThrow(/Do not state numbers from this rejected query/);
+    const hint = await failureHint(
+      `select "Order ID" from sheet_data.${TABLE}`,
+    );
+    expect(hint).toMatch(/order_id \(header 'Order ID'\)/);
+    expect(hint).toMatch(/unit_price \(header 'Unit Price'\)/);
+    expect(hint).toMatch(/Do not state numbers from this rejected query/);
   });
 });

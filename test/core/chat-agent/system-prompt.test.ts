@@ -77,9 +77,13 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain(
       "Do not ask the user to confirm a read-only query",
     );
-    expect(prompt).toContain("select version()");
-    expect(prompt).toContain("denylist");
     expect(prompt).toContain("Do not ask them to confirm first");
+    expect(prompt).toContain(
+      "Never call system or version functions, and never mention tools, SQL, queries, rejected attempts, internal table names or errors in the answer. Refer to data by sheet and column header names.",
+    );
+    expect(prompt).not.toContain("select version()");
+    expect(prompt).not.toContain("denylist");
+    expect(prompt).not.toContain("Tell the user it was refused");
   });
 
   it("tells a Teams reply that schedules come back to the conversation", () => {
