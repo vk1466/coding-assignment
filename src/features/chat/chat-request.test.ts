@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseChatRequestBody } from "./chat-request";
 
 describe("parseChatRequestBody", () => {
-  it("accepts a user text message and ignores extra transport fields", () => {
-    const result = parseChatRequestBody({
+  it("accepts a user text message and ignores extra transport fields", async () => {
+    const result = await parseChatRequestBody({
       id: "chat-1",
       trigger: "submit-message",
       messages: [
@@ -20,8 +20,8 @@ describe("parseChatRequestBody", () => {
     }
   });
 
-  it("keeps an IANA timezone sent with the chat request", () => {
-    const result = parseChatRequestBody({
+  it("keeps an IANA timezone sent with the chat request", async () => {
+    const result = await parseChatRequestBody({
       messages: [
         { id: "m-1", role: "user", parts: [{ type: "text", text: "hello" }] },
       ],
@@ -31,15 +31,23 @@ describe("parseChatRequestBody", () => {
     if (result.ok) expect(result.timeZone).toBe("America/Los_Angeles");
   });
 
-  it("rejects an empty message list", () => {
-    expect(parseChatRequestBody({ messages: [] }).ok).toBe(false);
+  it("rejects an empty message list", async () => {
+    expect((await parseChatRequestBody({ messages: [] })).ok).toBe(false);
   });
 
-  it("rejects a message without parts", () => {
-    expect(
-      parseChatRequestBody({
-        messages: [{ id: "m-1", role: "user" }],
-      }).ok,
-    ).toBe(false);
+  it("rejects a message without parts", async () => {
+    const result = await parseChatRequestBody({
+      messages: [{ id: "m-1", role: "user" }],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects malformed parts", async () => {
+    const result = await parseChatRequestBody({
+      messages: [
+        { id: "m-1", role: "user", parts: [{ type: "text", text: 42 }] },
+      ],
+    });
+    expect(result.ok).toBe(false);
   });
 });

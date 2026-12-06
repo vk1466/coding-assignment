@@ -13,7 +13,7 @@ export const POST = withObservability("chat", async (request) => {
   const json = await readJsonBody(request);
   if (!json.ok) return json.response;
 
-  const parsed = parseChatRequestBody(json.body);
+  const parsed = await parseChatRequestBody(json.body);
   if (!parsed.ok) return jsonError("Invalid chat request", 400);
 
   return withWorkspace(request, async ({ workspace, requestId }) => {

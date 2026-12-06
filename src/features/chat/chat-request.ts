@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { UIMessage } from "@/lib/clients/ai-gateway";
+import { safeValidateUiMessages } from "@/lib/clients/ai-gateway/validate-messages";
 
 const uiMessageSchema = z.looseObject({
   id: z.string().min(1),
@@ -16,16 +17,19 @@ const chatRequestBodySchema = z.looseObject({
 export type ParsedChatRequest =
   { ok: true; messages: UIMessage[]; timeZone?: string } | { ok: false };
 
-/**
- * Validate the `useChat` POST body. Structural only — the AI client converts
- * UI messages and rejects anything it cannot turn into a model message.
- */
-export function parseChatRequestBody(input: unknown): ParsedChatRequest {
+/** Validate the `useChat` POST body; messages are checked against the UIMessage schema. */
+export async function parseChatRequestBody(
+  input: unknown,
+): Promise<ParsedChatRequest> {
   const parsed = chatRequestBodySchema.safeParse(input);
   if (!parsed.success) return { ok: false };
+  const validated = await safeValidateUiMessages({
+    messages: parsed.data.messages,
+  });
+  if (!validated.success) return { ok: false };
   return {
     ok: true,
-    messages: parsed.data.messages as unknown as UIMessage[],
+    messages: validated.data,
     ...(parsed.data.timeZone ? { timeZone: parsed.data.timeZone } : {}),
   };
 }
