@@ -42,6 +42,7 @@ describe.skipIf(!hasDatabase)("SpreadsheetService", () => {
       workspaceId,
       fileName: "sales.csv",
       bytes,
+      contentType: "text/csv",
     });
 
     expect(saved.sheets[0]?.rowCount).toBe(4);

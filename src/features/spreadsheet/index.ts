@@ -1,5 +1,6 @@
 import "server-only";
 
+export { SpreadsheetUserError } from "./errors";
 export {
   deleteSpreadsheetResponse,
   listSpreadsheetsResponse,
@@ -7,6 +8,10 @@ export {
   previewSheetResponse,
   uploadSpreadsheetResponse,
 } from "./http";
+export { fileTooLargeMessage, SPREADSHEET_LIMITS } from "./limits";
 export { registerSpreadsheetChatTools } from "./register-chat-tools";
-export { listWorkspaceSheetNames } from "./spreadsheet-factory";
+export {
+  getSpreadsheetService,
+  listWorkspaceSheetNames,
+} from "./spreadsheet-factory";
 export { WorkspaceHome } from "./workspace-home";

@@ -57,9 +57,17 @@ function rejectOversizedBody(request: Request): void {
   if (message) throw new SpreadsheetUserError(message, 400);
 }
 
+function contentTypeFor(name: string, type: string): string {
+  const trimmed = type.trim();
+  if (trimmed.length > 0 && trimmed.length <= 200) return trimmed;
+  if (name.toLowerCase().endsWith(".csv")) return "text/csv";
+  return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+}
+
 async function readUpload(request: Request): Promise<{
   fileName: string;
   bytes: Uint8Array;
+  contentType: string;
 }> {
   rejectOversizedBody(request);
   let form: FormData;
@@ -89,7 +97,11 @@ async function readUpload(request: Request): Promise<{
   if (bytes.byteLength > SPREADSHEET_LIMITS.maxBytes) {
     throw new SpreadsheetUserError(fileTooLargeMessage(bytes.byteLength), 400);
   }
-  return { fileName: name, bytes };
+  return {
+    fileName: name,
+    bytes,
+    contentType: contentTypeFor(name, value.type),
+  };
 }
 
 export async function uploadSpreadsheetResponse(
@@ -103,6 +115,7 @@ export async function uploadSpreadsheetResponse(
       workspaceId: workspace.id,
       fileName: file.fileName,
       bytes: file.bytes,
+      contentType: file.contentType,
     });
     logger.info("spreadsheet.saved", {
       workspaceId: workspace.id,
@@ -234,6 +247,7 @@ export async function loadSampleSpreadsheetResponse(
       workspaceId: workspace.id,
       fileName: SAMPLE_SALES_FILE_NAME,
       bytes: new TextEncoder().encode(SAMPLE_SALES_CSV),
+      contentType: "text/csv",
     });
     logger.info("spreadsheet.sample_loaded", {
       workspaceId: workspace.id,

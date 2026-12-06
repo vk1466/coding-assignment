@@ -47,7 +47,12 @@ export class SpreadsheetService {
     workspaceId: string;
     fileName: string;
     bytes: Uint8Array;
+    contentType: string;
   }): Promise<SpreadsheetSummary> {
+    const contentType = input.contentType.trim();
+    if (contentType.length === 0 || contentType.length > 200) {
+      throw new SpreadsheetUserError("Upload a CSV or Excel file.", 400);
+    }
     if (input.bytes.byteLength > SPREADSHEET_LIMITS.maxBytes) {
       throw new SpreadsheetUserError(
         fileTooLargeMessage(input.bytes.byteLength),

@@ -119,11 +119,13 @@ describe("SpreadsheetService", () => {
       workspaceId: "workspace-a",
       fileName: "sales.csv",
       bytes,
+      contentType: "text/csv",
     });
     await spreadsheets.upload({
       workspaceId: "workspace-b",
       fileName: "sales.csv",
       bytes,
+      contentType: "text/csv",
     });
 
     expect(saved.sheets[0]?.rowCount).toBe(4);
@@ -150,6 +152,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "empty.csv",
         bytes: new TextEncoder().encode(""),
+        contentType: "text/csv",
       }),
     ).rejects.toBeInstanceOf(SpreadsheetUserError);
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toEqual([]);
@@ -164,6 +167,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "big.csv",
         bytes,
+        contentType: "text/csv",
       }),
     ).rejects.toThrow("File is 4.1 MB; max is 4 MB");
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toEqual([]);
@@ -184,6 +188,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "sales.csv",
         bytes: salesBytes(),
+        contentType: "text/csv",
       }),
     ).rejects.toThrow("Workspace already has 10 files; delete one first");
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toHaveLength(10);
@@ -203,6 +208,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "wide.csv",
         bytes: csvBytes(csv),
+        contentType: "text/csv",
       }),
     ).rejects.toThrow("Sheet has 51 columns; max is 50");
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toEqual([]);
@@ -217,6 +223,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "tall.csv",
         bytes: csvBytes(csv),
+        contentType: "text/csv",
       }),
     ).rejects.toThrow("Sheet has 50,001 rows; max is 50,000");
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toEqual([]);
@@ -234,6 +241,7 @@ describe("SpreadsheetService", () => {
         workspaceId: "workspace-a",
         fileName: "sales.csv",
         bytes: salesBytes(),
+        contentType: "text/csv",
       }),
     ).rejects.toThrow("Workspace would have 200,004 rows; max is 200,000");
     expect(await spreadsheets.listSpreadsheets("workspace-a")).toHaveLength(1);
@@ -250,6 +258,7 @@ describe("SpreadsheetService", () => {
       workspaceId: "workspace-a",
       fileName: "sales.csv",
       bytes: salesBytes(),
+      contentType: "text/csv",
     });
 
     expect(saved.sheets[0]?.rowCount).toBe(4);

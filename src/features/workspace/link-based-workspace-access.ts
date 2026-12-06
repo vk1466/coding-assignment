@@ -11,6 +11,7 @@ import {
   type WorkspaceCookieWriter,
 } from "@/core/workspace";
 
+import { createWorkspace } from "./create-workspace";
 import type { WorkspaceRepository } from "./data/workspace-repository";
 
 const ANONYMOUS_ACTOR: Actor = { kind: "anonymous" };
@@ -65,13 +66,10 @@ export class LinkBasedWorkspaceAccess implements WorkspaceAccess {
       throw new WorkspaceCookieRequiredError();
     }
 
-    const timestamp = this.now();
-    const created: Workspace = {
-      id: this.createId(),
-      createdAt: timestamp,
-      lastSeenAt: timestamp,
-    };
-    await this.workspaces.insert(created);
+    const created = await createWorkspace(this.workspaces, {
+      createId: this.createId,
+      now: this.now,
+    });
     this.cookies.setWorkspaceId(created.id);
     return created;
   }
