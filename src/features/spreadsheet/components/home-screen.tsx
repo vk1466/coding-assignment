@@ -16,11 +16,13 @@ export function HomeScreen({
   workspaceId,
   initialSpreadsheets,
   inbox,
+  notice = null,
 }: {
   title: string;
   workspaceId: string;
   initialSpreadsheets: SpreadsheetSummary[];
   inbox: ReactNode;
+  notice?: string | null;
 }) {
   const [spreadsheets, setSpreadsheets] = useState(initialSpreadsheets);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -63,6 +65,14 @@ export function HomeScreen({
 
   return (
     <main className="flex h-dvh min-h-0 flex-col">
+      {notice ? (
+        <p
+          className="bg-muted text-foreground border-b px-4 py-2 text-sm"
+          role="status"
+        >
+          {notice}
+        </p>
+      ) : null}
       <header className="flex items-center justify-between gap-3 border-b px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Button

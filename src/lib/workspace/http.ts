@@ -2,7 +2,11 @@ import "server-only";
 
 import { z } from "zod";
 
-import { WORKSPACE_ID_PATTERN, WorkspaceAccessError } from "@/core/workspace";
+import {
+  WORKSPACE_COOKIE,
+  WORKSPACE_ID_PATTERN,
+  WorkspaceAccessError,
+} from "@/core/workspace";
 import { getRequestContext } from "@/lib/observability";
 
 import {
@@ -18,12 +22,30 @@ function requestId(): string {
   return getRequestContext()?.requestId ?? "unknown";
 }
 
+function withoutWorkspaceCookie(request: Request): Request {
+  const headers = new Headers(request.headers);
+  const raw = headers.get("cookie");
+  if (!raw) return request;
+  const kept = raw
+    .split(";")
+    .map((part) => part.trim())
+    .filter(
+      (part) => part.length > 0 && !part.startsWith(`${WORKSPACE_COOKIE}=`),
+    );
+  if (kept.length === 0) headers.delete("cookie");
+  else headers.set("cookie", kept.join("; "));
+  return new Request(request.url, { headers });
+}
+
 function redirectHome(
   request: Request,
   cookieId: string | null,
+  notice?: string,
 ): Promise<Response> {
+  const location = new URL("/", request.url);
+  if (notice) location.searchParams.set("notice", notice);
   const headers = new Headers({
-    Location: new URL("/", request.url).toString(),
+    Location: location.toString(),
     "Cache-Control": "no-store",
   });
   return applyWorkspaceCookie(
@@ -35,8 +57,16 @@ function redirectHome(
 export async function bootstrapWorkspaceResponse(
   request: Request,
 ): Promise<Response> {
-  const { cookieId } = await resolveMutableWorkspace(request);
-  return redirectHome(request, cookieId);
+  try {
+    const { cookieId } = await resolveMutableWorkspace(request);
+    return await redirectHome(request, cookieId);
+  } catch (error) {
+    if (!(error instanceof WorkspaceAccessError)) throw error;
+    const { cookieId } = await resolveMutableWorkspace(
+      withoutWorkspaceCookie(request),
+    );
+    return redirectHome(request, cookieId, "invalid-workspace");
+  }
 }
 
 export async function joinWorkspaceResponse(

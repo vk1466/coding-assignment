@@ -3,19 +3,29 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { type ReactElement } from "react";
 
-import { WorkspaceCookieRequiredError } from "@/core/workspace";
+import {
+  WorkspaceAccessError,
+  WorkspaceCookieRequiredError,
+} from "@/core/workspace";
 import { InboxBell } from "@/features/scheduler";
 import { resolvePageWorkspace } from "@/lib/workspace/resolve-workspace";
 
 import { HomeScreen } from "./components/home-screen";
 import { getSpreadsheetService } from "./spreadsheet-factory";
 
-export async function WorkspaceHome(): Promise<ReactElement> {
+export async function WorkspaceHome({
+  notice = null,
+}: {
+  notice?: string | null;
+} = {}): Promise<ReactElement> {
   let workspaceId: string;
   try {
     workspaceId = (await resolvePageWorkspace()).id;
   } catch (error) {
-    if (error instanceof WorkspaceCookieRequiredError) {
+    if (
+      error instanceof WorkspaceCookieRequiredError ||
+      error instanceof WorkspaceAccessError
+    ) {
       redirect("/api/workspace/bootstrap");
     }
     throw error;
@@ -31,6 +41,7 @@ export async function WorkspaceHome(): Promise<ReactElement> {
       workspaceId={workspaceId}
       initialSpreadsheets={spreadsheets}
       inbox={<InboxBell />}
+      notice={notice}
     />
   );
 }

@@ -12,5 +12,7 @@ export {
 export {
   readJoinTarget,
   readWorkspaceCookie,
+  readWorkspaceCookieState,
+  type WorkspaceCookieState,
   workspaceIdFromInput,
 } from "./workspace-id";

@@ -55,8 +55,20 @@ export function workspaceIdFromInput(value: string): string {
   return trimmed;
 }
 
-export function readWorkspaceCookie(request: Request): string | undefined {
+export type WorkspaceCookieState =
+  { status: "absent" } | { status: "invalid" } | { status: "id"; id: string };
+
+/** Distinguishes a missing cookie from one that is present but not a workspace id. */
+export function readWorkspaceCookieState(
+  request: Request,
+): WorkspaceCookieState {
   const value = readCookie(request.headers.get("cookie"), WORKSPACE_COOKIE);
-  if (!value || !isWorkspaceId(value)) return undefined;
-  return value;
+  if (value === undefined) return { status: "absent" };
+  if (!isWorkspaceId(value)) return { status: "invalid" };
+  return { status: "id", id: value };
+}
+
+export function readWorkspaceCookie(request: Request): string | undefined {
+  const state = readWorkspaceCookieState(request);
+  return state.status === "id" ? state.id : undefined;
 }

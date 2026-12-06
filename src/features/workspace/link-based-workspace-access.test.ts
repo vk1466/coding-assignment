@@ -145,6 +145,26 @@ describe("LinkBasedWorkspaceAccess", () => {
     expect(store.rows.size).toBe(1);
   });
 
+  it("does not mint a workspace for an invalid cookie", async () => {
+    const store = new MemoryWorkspaces();
+    const cookies = writer(true);
+    const access = new LinkBasedWorkspaceAccess(store, cookies, () =>
+      workspaceId(1),
+    );
+
+    await expect(
+      access.resolveWorkspace(request("https://app.example/", "not-valid")),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: "That workspace link is invalid.",
+    });
+    await expect(
+      access.resolveWorkspace(request("https://app.example/", workspaceId(4))),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(store.rows.size).toBe(0);
+    expect(cookies.ids).toEqual([]);
+  });
+
   it("rejects an unknown or malformed share link", async () => {
     const store = new MemoryWorkspaces();
     const access = new LinkBasedWorkspaceAccess(store, writer(true), () =>

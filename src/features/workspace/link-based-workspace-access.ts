@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import {
   type Actor,
   readJoinTarget,
-  readWorkspaceCookie,
+  readWorkspaceCookieState,
   type Workspace,
   type WorkspaceAccess,
   WorkspaceAccessError,
@@ -54,12 +54,16 @@ export class LinkBasedWorkspaceAccess implements WorkspaceAccess {
       return this.join(join.id);
     }
 
-    const cookieId = readWorkspaceCookie(request);
-    if (cookieId) {
-      const existing = await this.workspaces.findById(cookieId);
+    const cookie = readWorkspaceCookieState(request);
+    if (cookie.status === "invalid") {
+      throw new WorkspaceAccessError("That workspace link is invalid.", 400);
+    }
+    if (cookie.status === "id") {
+      const existing = await this.workspaces.findById(cookie.id);
       if (existing && (await this.canAccess(existing.id, ANONYMOUS_ACTOR))) {
         return this.touch(existing);
       }
+      throw new WorkspaceAccessError("That workspace link is invalid.", 400);
     }
 
     if (!this.cookies.canSet()) {
