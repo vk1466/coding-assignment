@@ -2,11 +2,11 @@
 
 Web chatbot on Vercel. It answers questions about a spreadsheet in your workspace and delivers a one-time scheduled message to that workspace's inbox.
 
-**Live:** [coding-assignment-topaz.vercel.app](https://coding-assignment-topaz.vercel.app)
+**Live:** [coding-assignment-seven.vercel.app](https://coding-assignment-seven.vercel.app)
 
 ## What you can do
 
-- Upload a CSV or XLSX, or load the sample sales sheet, and ask questions. Answers come from read-only SQL over that workspace's sheets.
+- Upload a CSV or XLSX, or load the sample sales sheet, and ask questions. On upload the agent works out each sheet's schema (headers, column types, messy names) and stores it, so it can pick the right columns later. Answers come from read-only SQL over that workspace's sheets.
 - Schedule a one-time reminder, or a question to answer when it is due ("in 2 minutes", "at 9am tomorrow"). Vercel Workflow sleeps until then. If the question or the delivery fails, the job is marked failed and the inbox gets a short explanation.
 - Share `/w/<workspaceId>`. Another browser with that link sees the same sheets and inbox. The on-screen transcript stays in the tab. The model uses the last 20 stored turns for that workspace.
 
@@ -43,7 +43,7 @@ Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalit
 
 The bot is a single-tenant Teams app. The Vercel Chat SDK Teams adapter validates each Bot Framework JWT on `POST /api/teams/messages`. Personal chats and @mentions in a group chat or team go to the same `ChatAgent` as the website. A conversation stays silent about sheet data until it has a workspace.
 
-1. In the Teams Developer Portal, register a single-tenant bot. Messaging endpoint: `https://coding-assignment-topaz.vercel.app/api/teams/messages`.
+1. In the Teams Developer Portal, register a single-tenant bot. Messaging endpoint: `https://coding-assignment-seven.vercel.app/api/teams/messages`.
 2. Set `TEAMS_BOT_APP_ID`, `TEAMS_BOT_TENANT_ID`, and `TEAMS_BOT_APP_PASSWORD` (the client secret) on Vercel for production and preview. Names are mapped in the Teams client. Do not commit the secret.
 3. Package the app: `TEAMS_BOT_APP_ID=<app id> pnpm teams:package` or `pnpm teams:package -- --app-id <app id>`. That writes `teams-app/dist/bubblegum-chatbot.zip` with the app id filled in.
 4. In Teams: Apps > Manage your apps > Upload an app > Upload a custom app, and choose that zip. After a manifest change, upload the new zip again in the Developer Portal.
