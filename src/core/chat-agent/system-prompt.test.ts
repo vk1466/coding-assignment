@@ -45,7 +45,13 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Meaning-based search is not");
     expect(prompt).toContain("internet or real-time data");
     expect(prompt).toContain("outside this workspace's sheets");
-    expect(prompt).toContain("one short clarifying question");
+    expect(prompt).toContain("Check the data before you ask");
+    expect(prompt).toContain("distinct values");
+    expect(prompt).toContain("No column marks merchants as local");
+    expect(prompt).toContain("at most one clarifying question");
+    expect(prompt).toContain("lettered");
+    expect(prompt).toContain('"option B"');
+    expect(prompt).toContain("Do not ask the user to paste the options again");
     expect(prompt).toContain("tomorrow morning");
     expect(prompt).toContain('"best"');
     expect(prompt).toContain("state that assumption in one line");

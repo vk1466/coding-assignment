@@ -28,7 +28,7 @@ flowchart LR
   notifier --> teams
 ```
 
-Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. Low confidence asks a clarifying question. Unsupported requests get a plain refusal. Missing columns are named instead of queried. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
+Before the chat model runs, one [Jev](https://vercel.com/docs/ai-gateway/modalities/decision) call (`typesafe-ai/jev`) classifies the turn and, for a spreadsheet question, whether the listed columns can answer it. Thresholds live in code. The assistant checks columns and values before it asks. It asks at most one clarifying question, with short lettered options, and only when the data cannot decide. A follow-up such as "B" or "option B" uses the conversation so far. On Teams that history is the last 20 messages for the chat. Unsupported requests get a plain refusal. A missing measure such as profit is named and not invented. The query tools stay available so a filter word that is not a column can still be answered from the closest data. The assistant message shows a small badge with the route and confidence. If Jev is disabled, times out (about 1.5s), or errors, the turn keeps every tool and the previous prompt.
 
 ## Design choices
 
@@ -52,6 +52,8 @@ The bot is a single-tenant Teams app. The Vercel Chat SDK Teams adapter validate
 Send a CSV in the personal chat to add it to the linked workspace. The bot calls the same upload path as the website, including the 4 MB, 50,000-row, 50-column, 10-file, and 200,000-row limits. If no workspace is linked, it creates one and says so. Other file types get a short refusal. In a group chat or channel, file uploads are refused: use the 1:1 chat or the website. One-time schedules made in a linked chat are delivered back to that Teams conversation. If the question or the post fails, the job is marked failed and the website inbox gets the same short note as a web schedule.
 
 In a channel or group chat, @mention Bubblegum. The adapter keeps subscription state in memory, which is enough for one reply per message. A production bot would move that state to Redis or Postgres so locks survive another instance.
+
+Each Teams conversation keeps its last 20 messages in Postgres (`conversation_messages`, keyed by channel and conversation id). The agent sees that thread on the next turn. The website transcript stays in the browser tab. Unlinking a chat does not delete those rows yet.
 
 ## Local setup
 
@@ -80,7 +82,7 @@ Scripts: `pnpm dev`, `pnpm check` (lint, typecheck, test), `pnpm build`, `pnpm d
 - One-time schedules only, at most 30 days out. No repeating messages.
 - Uploads: CSV and XLSX. 4 MB per file, 50,000 rows and 50 columns per sheet, 10 files and 200,000 rows per workspace.
 - Queries return at most 200 rows.
-- Chat history is not stored.
+- Web chat history stays in the browser tab. Teams stores the last 20 messages for that conversation.
 - No login and no roles. Teams delivery is the linked conversation only; the website inbox does not post into Teams.
 
 ## What I'd do next

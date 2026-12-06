@@ -70,13 +70,13 @@ export function answerabilityApplies(
 
 export function toolSelectionFor(
   intent: IntentDecision,
-  answerability: AnswerabilityDecision,
+  _answerability: AnswerabilityDecision,
+  options?: { hasHistory?: boolean },
 ): ToolSelection {
   if (intent.passThrough) return "all";
   if (intent.intent === "spreadsheet_question") {
-    if (answerability.applies && answerability.status === "missing") {
-      return "none";
-    }
+    // Keep the query tools even when a measure looks missing, so the model
+    // can check values and give the closest answer instead of only asking.
     return "spreadsheet";
   }
   if (
@@ -85,6 +85,7 @@ export function toolSelectionFor(
   ) {
     return "scheduler";
   }
+  if (intent.intent === "unclear" && options?.hasHistory) return "all";
   return "none";
 }
 
@@ -100,21 +101,31 @@ function columnSummary(sheets: DecisionSheet[]): string {
     .join("; ");
 }
 
+function intentHint(intent: ChatIntent, hasHistory: boolean): string {
+  if (intent === "unclear" && hasHistory) {
+    return 'Intent: unclear — the user is continuing the conversation. Use the earlier messages to resolve a short reply such as "B", "option B", or a restatement. Do not ask them to paste the options again. Check the data before asking anything else.';
+  }
+  return INTENT_HINTS[intent];
+}
+
 export function decisionHints(
   intent: IntentDecision,
   answerability: AnswerabilityDecision,
+  options?: { hasHistory?: boolean },
 ): string[] {
   if (intent.passThrough) return [];
-  const hints = [INTENT_HINTS[intent.intent]];
+  const hints = [intentHint(intent.intent, options?.hasHistory === true)];
   if (!answerability.applies) return hints;
   const columns = columnSummary(intent.sheets);
   if (answerability.status === "missing") {
-    const action =
-      intent.intent === "schedule_message"
-        ? "Do not schedule a spreadsheet answer."
-        : "Do not query.";
+    if (intent.intent === "schedule_message") {
+      hints.push(
+        `Answerability: low — Do not schedule a spreadsheet answer. Say what data is missing and which columns exist (${columns}).`,
+      );
+      return hints;
+    }
     hints.push(
-      `Answerability: low — ${action} Say what data is missing and which columns exist (${columns}).`,
+      `Answerability: low — do not invent a missing measure such as profit, cost, or margin. Check columns and distinct values. If a word is not a column or a stored value, say so in one line and answer from the columns that exist (${columns}).`,
     );
     return hints;
   }

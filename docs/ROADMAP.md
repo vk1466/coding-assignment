@@ -38,7 +38,7 @@ Repeat a reminder or a question daily or weekly, in the user's timezone.
 
 A share link or another device shows the same conversation.
 
-The transcript currently stays in the browser tab (`useWebChat`). Teams does not store it either. New `chat_threads` and `chat_messages` tables, with a repository in the chat feature. The web channel and Teams would read and write through that repository. `ChatAgent` stays channel-agnostic; the channel feature owns persistence.
+The website transcript still stays in the browser tab (`useWebChat`). Teams now stores the last 20 messages per conversation in `conversation_messages` (channel + conversation id) so a follow-up can use them. Shared history across devices is still this item: a repository the web channel would read and write, with `ChatAgent` staying channel-agnostic.
 
 ## 7. Charts in answers — S
 

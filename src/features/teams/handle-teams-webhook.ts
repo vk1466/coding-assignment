@@ -3,6 +3,7 @@ import "server-only";
 import { after } from "next/server";
 
 import { getChatAgent } from "@/core/chat-agent";
+import { getConversationHistoryRepository } from "@/features/conversation";
 import { registerSchedulerChatTools } from "@/features/scheduler";
 import {
   fileTooLargeMessage,
@@ -23,6 +24,7 @@ import {
 import { getRequestContext, logger, metrics } from "@/lib/observability";
 
 import { acceptTeamsUpload } from "./accept-teams-upload";
+import { answerTeamsTurn } from "./answer-teams-turn";
 import { resolveTeamsTurn } from "./resolve-teams-turn";
 import { getTeamsConversationRepository } from "./teams-factory";
 
@@ -156,8 +158,9 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
   }
 
   try {
-    const result = await getChatAgent().respond({
-      messages: [{ role: "user", content: turn.text }],
+    const text = await answerTeamsTurn({
+      conversationId: session.target.conversationId,
+      userText: turn.text,
       context: {
         requestId: id,
         channel: "teams",
@@ -165,9 +168,11 @@ async function handleIncoming(session: TeamsReplySession): Promise<void> {
         deliveryTarget: { ...session.target },
         ...(session.userId ? { userId: session.userId } : {}),
       },
+      history: getConversationHistoryRepository(),
+      respond: (request) => getChatAgent().respond(request),
+      fallbackText: failureReply(id),
     });
-    const text = (await result.stream.text).trim();
-    await session.postMarkdown(text || failureReply(id));
+    await session.postMarkdown(text);
   } catch (error) {
     const detail = error instanceof Error ? error.message : "unknown";
     logger.error("teams.agent.failed", {

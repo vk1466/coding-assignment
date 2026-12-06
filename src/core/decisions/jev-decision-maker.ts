@@ -19,7 +19,7 @@ const MAX_LABEL = 80;
 
 const INTENT_CRITERIA = {
   spreadsheet_question:
-    "Asks for numbers, rows, or comparisons from the workspace spreadsheets.",
+    "Asks for numbers, rows, lists, or comparisons from the workspace spreadsheets. A filter word that may not be a column still counts.",
   schedule_message:
     "Asks to send a one-time reminder or a one-time spreadsheet answer at a future time.",
   manage_schedules:
@@ -29,23 +29,23 @@ const INTENT_CRITERIA = {
   small_talk_or_help:
     "A greeting, thanks, or a question about what this assistant can do.",
   unclear:
-    "The message does not say what to look up, what to schedule, or what to change.",
+    "The message does not say what to look up, what to schedule, or what to change, and recentTurns do not resolve it. A short reply such as 'B', 'option B', or a restatement of an earlier option continues that earlier request.",
 } as const;
 
 const QUESTIONS = {
   intent: {
     type: "choice" as const,
     instructions:
-      "What is this user turn asking for? Pick the closest option. Recurring schedules, editing data, other file types, and live web information are unsupported.",
+      "What is this user turn asking for? Pick the closest option. Use recentTurns to resolve a short reply such as a letter, 'option B', or a restatement of an earlier option. Recurring schedules, editing data, other file types, and live web information are unsupported.",
     criteria: INTENT_CRITERIA,
   },
   answerable: {
     type: "boolean" as const,
     instructions:
-      "The listed sheets contain the columns needed to answer. False when a needed measure or breakdown is not a listed column, including profit, cost, or margin when the sheets only list amounts.",
+      "The listed sheets contain the columns needed to answer. False when a needed measure is not a listed column, including profit, cost, or margin when the sheets only list amounts. True when the question can be answered from the listed columns, including when a filter word such as 'local' is not itself a column — values can be checked and the missing marker reported.",
     criteria: {
-      true: "Every column the question needs is listed.",
-      false: "A needed column is absent, or there are no sheets.",
+      true: "The question can be answered from the listed columns, even if a filter word is not a column name.",
+      false: "A needed measure is absent, or there are no sheets.",
     },
   },
   dataPrompt: {

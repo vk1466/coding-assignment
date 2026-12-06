@@ -189,6 +189,31 @@ describe("ChatAgent decision gate", () => {
     expect(result.decision?.label).toBe("Unclear");
   });
 
+  it("lets an unclear follow-up use history instead of asking again", async () => {
+    const { agent, streamText, createTools } = agentWith(
+      routed("unclear", 0.42),
+      { applies: false },
+    );
+    await agent.respond({
+      messages: [
+        {
+          role: "assistant",
+          content: "Do you mean (A) all merchants or (B) only local?",
+        },
+        { role: "user", content: "Option B" },
+      ],
+      context,
+    });
+    expect(createTools).toHaveBeenCalledWith(context, "all");
+    const call = streamText.mock.calls[0]?.[0] as { instructions: string };
+    expect(call.instructions).toContain(
+      "Do not ask them to paste the options again",
+    );
+    expect(call.instructions).not.toContain(
+      "Intent: unclear — ask one short clarifying question",
+    );
+  });
+
   it("tells the model an unsupported request is not available yet", async () => {
     const { agent, streamText, createTools } = agentWith(
       routed("unsupported", 0.88),
@@ -204,15 +229,16 @@ describe("ChatAgent decision gate", () => {
     );
   });
 
-  it("withholds spreadsheet tools when the question is unanswerable", async () => {
+  it("keeps spreadsheet tools when a measure looks missing", async () => {
     const { agent, streamText, createTools } = agentWith(
       routed("spreadsheet_question", 0.8),
       { applies: true, status: "missing", probability: 0.1 },
     );
     await agent.respond({ messages, context });
-    expect(createTools).toHaveBeenCalledWith(context, []);
+    expect(createTools).toHaveBeenCalledWith(context, ["spreadsheet"]);
     const call = streamText.mock.calls[0]?.[0] as { instructions: string };
-    expect(call.instructions).toContain("Do not query.");
+    expect(call.instructions).toContain("do not invent a missing measure");
+    expect(call.instructions).not.toContain("Do not query.");
     expect(call.instructions).toContain("Amount (numeric)");
     expect(call.instructions).toContain("Region (text)");
   });

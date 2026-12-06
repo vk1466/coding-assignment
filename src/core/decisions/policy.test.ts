@@ -50,7 +50,7 @@ describe("decision policy", () => {
     expect(answerabilityApplies("unsupported", 1)).toBe(false);
   });
 
-  it("withholds tools for unsupported, unclear, and unanswerable questions", () => {
+  it("withholds tools for unsupported and unclear turns, and keeps queries when a measure looks missing", () => {
     expect(
       toolSelectionFor(intent("unsupported", 0.9), { applies: false }),
     ).toBe("none");
@@ -58,12 +58,19 @@ describe("decision policy", () => {
       "none",
     );
     expect(
+      toolSelectionFor(
+        intent("unclear", 0.4),
+        { applies: false },
+        { hasHistory: true },
+      ),
+    ).toBe("all");
+    expect(
       toolSelectionFor(intent("spreadsheet_question", 0.9), {
         applies: true,
         status: "missing",
         probability: 0.1,
       }),
-    ).toBe("none");
+    ).toBe("spreadsheet");
     expect(
       toolSelectionFor(intent("schedule_message", 0.9), { applies: false }),
     ).toBe("scheduler");
@@ -82,14 +89,23 @@ describe("decision policy", () => {
     ).toBe("Spreadsheet question · 92%");
   });
 
-  it("names the missing columns in the unanswerable hint", () => {
+  it("names the missing columns and still allows the closest answer", () => {
     const hints = decisionHints(intent("spreadsheet_question", 0.9), {
       applies: true,
       status: "missing",
       probability: 0.1,
     });
-    expect(hints.join("\n")).toContain("Do not query.");
+    expect(hints.join("\n")).toContain("do not invent a missing measure");
     expect(hints.join("\n")).toContain("Amount (numeric)");
+    expect(hints.join("\n")).not.toContain("Do not query.");
+    const followUp = decisionHints(
+      intent("unclear", 0.4),
+      { applies: false },
+      { hasHistory: true },
+    );
+    expect(followUp.join("\n")).toContain(
+      "Do not ask them to paste the options again",
+    );
     expect(
       decisionHints(intent("unclear", 0, true), { applies: false }),
     ).toEqual([]);

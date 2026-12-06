@@ -215,11 +215,17 @@ export function createChatAgent(config: ChatAgentConfig): ChatAgent {
             ? answerability.status
             : "skipped",
         });
+        const hasHistory = snapshot.recentTurns.length > 0;
         return await stream({
           messages,
           context,
-          instructions: withHints(base, decisionHints(intent, answerability)),
-          groups: toToolGroups(toolSelectionFor(intent, answerability)),
+          instructions: withHints(
+            base,
+            decisionHints(intent, answerability, { hasHistory }),
+          ),
+          groups: toToolGroups(
+            toolSelectionFor(intent, answerability, { hasHistory }),
+          ),
           decision: decisionBadgeFor(intent),
           ...(abortSignal ? { abortSignal } : {}),
         });

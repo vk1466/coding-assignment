@@ -110,6 +110,30 @@ export const deliveredMessages = pgTable(
   ],
 );
 
+/**
+ * Recent chat turns for one channel conversation. Teams reads this before
+ * each agent call. The website still keeps its transcript in the browser.
+ * Rows are trimmed to the last 20 per channel and conversation id.
+ */
+export const conversationMessages = pgTable(
+  "conversation_messages",
+  {
+    id: text("id").primaryKey(),
+    channel: text("channel").notNull(),
+    conversationId: text("conversation_id").notNull(),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("conversation_messages_thread_idx").on(
+      table.channel,
+      table.conversationId,
+      table.createdAt,
+    ),
+  ],
+);
+
 /** One Teams conversation linked to one workspace. */
 export const teamsConversations = pgTable(
   "teams_conversations",
