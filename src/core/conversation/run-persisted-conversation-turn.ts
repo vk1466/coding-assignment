@@ -1,6 +1,7 @@
 import type { StreamTextResponse } from "@/lib/clients/ai-gateway";
 
 import type { Channel } from "../channels";
+import { redactUserVisibleText } from "../public-error";
 import { toolNoteFromResults } from "./tool-note";
 
 export interface ConversationTurnMessage {
@@ -95,7 +96,7 @@ export async function runPersistedConversationTurn<
   }
   const reply = await input.respond(prompt.messages);
   const stored = (async () => {
-    const text = (await reply.stream.text).trim();
+    const text = redactUserVisibleText((await reply.stream.text).trim());
     const toolNote = await toolNoteFromStream(
       reply.stream,
       input.summarizeOutput,

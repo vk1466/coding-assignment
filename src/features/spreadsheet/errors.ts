@@ -1,6 +1,6 @@
 import { SafeMessageError, UserFacingError } from "@/core/errors";
 
-/** A spreadsheet query the model can read and retry. Safe to show as a tool error. */
+/** A spreadsheet query the model can read and retry. Do not show this to users. */
 export class SheetQueryError extends SafeMessageError {
   constructor(message: string) {
     super(message);

@@ -4,6 +4,8 @@ import { Send, Square } from "lucide-react";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { toPublicText } from "@/core/public-error";
+import { isRecord } from "@/lib/type-guards";
 
 import { useWebChat } from "../hooks/use-web-chat";
 import { ChatMessage } from "./chat-message";
@@ -20,27 +22,21 @@ const PROMPTS_WITHOUT_SHEETS = [
   "At 9am tomorrow remind me to upload a spreadsheet",
 ] as const;
 
+const CHAT_FAILURE = "Something went wrong answering that. Please try again.";
+
 function friendlyChatError(error: Error): string {
   const raw = error.message.trim();
   if (raw.startsWith("{")) {
     try {
       const parsed: unknown = JSON.parse(raw);
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        "error" in parsed &&
-        typeof parsed.error === "string" &&
-        parsed.error.trim().length > 0
-      ) {
-        return parsed.error.trim();
+      if (isRecord(parsed) && typeof parsed.error === "string") {
+        return toPublicText(parsed.error, CHAT_FAILURE);
       }
     } catch {
       // The message is not a JSON error body.
     }
   }
-  const message = raw.replace(/\s+/g, " ");
-  if (!message || message.length > 180) return "Something went wrong.";
-  return message;
+  return CHAT_FAILURE;
 }
 
 export function ChatPanel({

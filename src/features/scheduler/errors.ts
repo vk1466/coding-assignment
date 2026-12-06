@@ -1,6 +1,6 @@
 import { SafeMessageError, UserFacingError } from "@/core/errors";
 
-/** A schedule the model can read and correct. Safe to show as a tool error. */
+/** A schedule the model can read and correct. The UI must not render it raw. */
 export class ScheduleValidationError extends SafeMessageError {
   constructor(message: string) {
     super(message);

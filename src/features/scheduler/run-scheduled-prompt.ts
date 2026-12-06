@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type ChatChannel, getChatAgent } from "@/core/chat-agent";
+import { redactUserVisibleText } from "@/core/public-error";
 import type { StreamTextResponse } from "@/lib/clients/ai-gateway";
 
 export interface ScheduledPromptRequest {
@@ -32,7 +33,7 @@ export class ChatAgentPromptRunner implements ScheduledPromptRunner {
         source: "schedule",
       },
     });
-    const text = await answerText(result.stream);
+    const text = redactUserVisibleText(await answerText(result.stream));
     if (!text) {
       throw new Error("The scheduled question returned an empty answer.");
     }

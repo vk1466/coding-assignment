@@ -24,6 +24,8 @@ const salesSheet: SheetCatalogEntry = {
   columns: [
     { name: "Region", sqlName: "region", type: "text" },
     { name: "Amount", sqlName: "amount", type: "numeric" },
+    { name: "Order ID", sqlName: "order_id", type: "text" },
+    { name: "Unit Price", sqlName: "unit_price", type: "numeric" },
   ],
 };
 
@@ -52,6 +54,9 @@ class FakeSpreadsheetRepository implements SpreadsheetRepository {
     workspaceId: string,
     statement: string,
   ): Promise<SheetQueryResult> {
+    if (/order id/i.test(statement)) {
+      throw new SheetQueryError('column "Order ID" does not exist');
+    }
     const catalog = await this.listSheetCatalog(workspaceId);
     if (catalog.length === 0) {
       throw new SheetQueryError(
@@ -105,8 +110,30 @@ describe("spreadsheet chat tools", () => {
               sheetName: "sales",
               qualifiedTable: `sheet_data.${TABLE}`,
               columns: [
-                { name: "Region", sqlName: "region", type: "text" },
-                { name: "Amount", sqlName: "amount", type: "numeric" },
+                {
+                  name: "Region",
+                  sqlName: "region",
+                  type: "text",
+                  sqlColumn: "region (original header 'Region')",
+                },
+                {
+                  name: "Amount",
+                  sqlName: "amount",
+                  type: "numeric",
+                  sqlColumn: "amount (original header 'Amount')",
+                },
+                {
+                  name: "Order ID",
+                  sqlName: "order_id",
+                  type: "text",
+                  sqlColumn: "order_id (original header 'Order ID')",
+                },
+                {
+                  name: "Unit Price",
+                  sqlName: "unit_price",
+                  type: "numeric",
+                  sqlColumn: "unit_price (original header 'Unit Price')",
+                },
               ],
             },
           ],
@@ -151,5 +178,27 @@ describe("spreadsheet chat tools", () => {
         options,
       ),
     ).rejects.toThrow(/not in this workspace/i);
+  });
+
+  it("tells the model the valid SQL columns when a header is not a column", async () => {
+    const query = toolsFor("workspace-a").querySheets;
+    await expect(
+      query.execute(
+        { sql: `select "Order ID" from sheet_data.${TABLE}` },
+        options,
+      ),
+    ).rejects.toThrow(/order_id \(header 'Order ID'\)/);
+    await expect(
+      query.execute(
+        { sql: `select "Order ID" from sheet_data.${TABLE}` },
+        options,
+      ),
+    ).rejects.toThrow(/unit_price \(header 'Unit Price'\)/);
+    await expect(
+      query.execute(
+        { sql: `select "Order ID" from sheet_data.${TABLE}` },
+        options,
+      ),
+    ).rejects.toThrow(/Do not state numbers from this rejected query/);
   });
 });

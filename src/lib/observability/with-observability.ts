@@ -1,3 +1,5 @@
+import { toPublicError } from "@/core/public-error";
+
 import { logger } from "./logger";
 import { metrics, type MetricTags } from "./metrics";
 import { runWithRequestContext } from "./request-context";
@@ -100,7 +102,7 @@ export function withObservability<Context = unknown>(
             );
             return withRequestIdHeader(
               Response.json(
-                { error: "Internal error", requestId },
+                { error: toPublicError(err), requestId },
                 { status: 500 },
               ),
               requestId,

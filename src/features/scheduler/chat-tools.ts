@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { ChatChannel } from "@/core/chat-agent";
+import { toPublicText } from "@/core/public-error";
 import { defineChatTool, type ToolSet } from "@/lib/clients/ai-gateway";
 
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
@@ -35,7 +36,9 @@ function summarize(message: ScheduledMessage) {
     runAt: message.runAt,
     timeZone: message.timeZone,
     localTime: formatInTimeZone(new Date(message.runAt), message.timeZone),
-    error: message.error,
+    error: message.error
+      ? toPublicText(message.error, "Could not send.")
+      : null,
   };
 }
 

@@ -1,3 +1,4 @@
+import { toPublicText } from "@/core/public-error";
 import { REQUEST_ID_HEADER } from "@/lib/observability/request-id-header";
 
 function withRequestId(message: string, requestId: string | null): string {
@@ -21,7 +22,7 @@ export async function readApiError(
     const bodyId = "requestId" in body ? body.requestId : undefined;
     const message =
       typeof error === "string" && error.trim().length > 0
-        ? error.trim()
+        ? toPublicText(error.trim(), fallback)
         : fallback;
     const requestId =
       typeof bodyId === "string" && bodyId.trim().length > 0

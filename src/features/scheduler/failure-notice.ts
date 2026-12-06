@@ -1,23 +1,11 @@
-import { SafeMessageError } from "@/core/errors";
+import { GENERIC_PUBLIC_ERROR, toPublicError } from "@/core/public-error";
 
 const GENERIC_REASON = "Something went wrong while sending it.";
 
-/** A short reason safe to store and show. Stacks and driver text are dropped. */
+/** A short reason safe to store and show. Unknown errors stay generic. */
 export function scheduleFailureReason(error: unknown): string {
-  if (!(error instanceof Error)) return GENERIC_REASON;
-  const raw = error.message.trim();
-  if (!raw) return GENERIC_REASON;
-  const collapsed = raw.replace(/\s+/g, " ").slice(0, 240);
-  if (error instanceof SafeMessageError) return collapsed;
-  if (
-    raw.includes("\n") ||
-    collapsed.length > 160 ||
-    /\bat\s+\S+\s+\(/.test(raw) ||
-    /node:|postgres|failed query|syntax error at/i.test(collapsed)
-  ) {
-    return GENERIC_REASON;
-  }
-  return collapsed;
+  const message = toPublicError(error);
+  return message === GENERIC_PUBLIC_ERROR ? GENERIC_REASON : message;
 }
 
 export function promptFailureNotice(reason: string): string {

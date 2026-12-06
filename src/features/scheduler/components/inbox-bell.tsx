@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { redactUserVisibleText, toPublicText } from "@/core/public-error";
 
 import {
   requestCancelScheduledMessage,
@@ -182,7 +183,9 @@ export function InboxBell() {
                   <p className="text-muted-foreground text-[10px] tracking-wide uppercase">
                     Scheduled message
                   </p>
-                  <p className="text-sm whitespace-pre-wrap">{message.body}</p>
+                  <p className="text-sm whitespace-pre-wrap">
+                    {redactUserVisibleText(message.body)}
+                  </p>
                 </article>
               ))
             ) : snapshot ? (
@@ -204,7 +207,10 @@ export function InboxBell() {
                   </p>
                   <p className="text-muted-foreground text-xs">
                     {message.status === "failed"
-                      ? (message.error ?? "Could not send")
+                      ? toPublicText(
+                          message.error ?? "Could not send",
+                          "Could not send",
+                        )
                       : formatWhen(message.runAt, message.timeZone)}
                   </p>
                   {message.status === "scheduled" ? (

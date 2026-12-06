@@ -1,4 +1,4 @@
-/** An error whose message is safe to store and show to a user or the model. */
+/** An error whose message is safe for the model. Do not show it to users. */
 export class SafeMessageError extends Error {
   constructor(message: string) {
     super(message);

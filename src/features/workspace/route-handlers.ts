@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { toPublicError } from "@/core/public-error";
 import {
   WORKSPACE_COOKIE,
   WORKSPACE_ID_PATTERN,
@@ -74,7 +75,7 @@ export async function joinWorkspaceResponse(
     return await redirectHome(request, cookieId);
   } catch (error) {
     if (error instanceof WorkspaceAccessError) {
-      return new Response(error.message, {
+      return new Response(toPublicError(error), {
         status: error.status,
         headers: { "content-type": "text/plain; charset=utf-8" },
       });

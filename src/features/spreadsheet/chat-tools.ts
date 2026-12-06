@@ -4,6 +4,10 @@ import { defineChatTool, type ToolSet } from "@/lib/clients/ai-gateway";
 
 import { SheetQueryError } from "./errors";
 import { SPREADSHEET_LIMITS } from "./limits";
+import {
+  isUndefinedColumnError,
+  withModelQueryError,
+} from "./query-error-hint";
 import type { SpreadsheetService } from "./spreadsheet-service";
 import type { SheetCatalogEntry, SheetQueryResult } from "./types";
 
@@ -19,7 +23,12 @@ export interface SpreadsheetListPayload {
       tableName: string;
       qualifiedTable: string;
       rowCount: number;
-      columns: { name: string; sqlName: string; type: string }[];
+      columns: {
+        name: string;
+        sqlName: string;
+        type: string;
+        sqlColumn: string;
+      }[];
     }[];
   }[];
 }
@@ -39,6 +48,7 @@ function toListPayload(entries: SheetCatalogEntry[]): SpreadsheetListPayload {
         name: column.name,
         sqlName: column.sqlName,
         type: column.type,
+        sqlColumn: `${column.sqlName} (original header '${column.name.replace(/'/g, "''")}')`,
       })),
     };
     const existing = groups.get(entry.spreadsheetId);
@@ -54,11 +64,12 @@ function toListPayload(entries: SheetCatalogEntry[]): SpreadsheetListPayload {
   return { spreadsheets: [...groups.values()] };
 }
 
-function toolError(error: unknown): Error {
+function toolError(
+  error: unknown,
+  catalog: readonly SheetCatalogEntry[],
+): Error {
   if (error instanceof SheetQueryError) {
-    return new Error(
-      `${error.message} Do not state numbers from this rejected query.`,
-    );
+    return new Error(withModelQueryError(error.message, catalog));
   }
   return new Error(
     "The query failed. Check the table and column names from listSheets and try again.",
@@ -77,7 +88,7 @@ export function createSpreadsheetChatTools(input: {
   return {
     listSheets: defineChatTool({
       description:
-        "List spreadsheets in this workspace. Each sheet includes qualifiedTable (schema sheet_data), row count, and columns (name, sqlName, type). Call this before querySheets. Use sqlName in SQL.",
+        "List spreadsheets in this workspace. Each sheet includes qualifiedTable (schema sheet_data), row count, and columns. sqlName is the SQL column; name and sqlColumn show the original header (for example order_id (original header 'Order ID')). Always use sqlName in SQL, double-quoted if needed. Never use the original header as a column name. Call this before querySheets.",
       inputSchema: z.object({}),
       execute: (): Promise<SpreadsheetListPayload> =>
         spreadsheets.listSheetCatalog(workspaceId).then(toListPayload),
@@ -89,7 +100,12 @@ export function createSpreadsheetChatTools(input: {
         try {
           return await spreadsheets.querySheets(workspaceId, sql);
         } catch (error) {
-          throw toolError(error);
+          const catalog =
+            error instanceof SheetQueryError &&
+            isUndefinedColumnError(error.message)
+              ? await spreadsheets.listSheetCatalog(workspaceId).catch(() => [])
+              : [];
+          throw toolError(error, catalog);
         }
       },
     }),

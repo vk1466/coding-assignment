@@ -69,6 +69,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("shorter essay");
     expect(prompt).toContain("Never stop after announcing a tool call");
     expect(prompt).toContain("try once more");
+    expect(prompt).toContain("order_id");
+    expect(prompt).toContain('not "Order ID"');
+    expect(prompt).toContain("column name didn't match");
     expect(prompt).toContain("Request id: req-honesty");
     expect(prompt).toContain("JOIN or UNION");
     expect(prompt).toContain(

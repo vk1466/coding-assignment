@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GENERIC_PUBLIC_ERROR } from "@/core/public-error";
 import { withObservability } from "@/lib/observability/with-observability";
 
 describe("withObservability", () => {
@@ -28,7 +29,11 @@ describe("withObservability", () => {
     expect(res.status).toBe(500);
     expect(res.headers.get("x-request-id")).toBe("req-abc");
     const body = (await res.json()) as { error: string; requestId: string };
-    expect(body).toEqual({ error: "Internal error", requestId: "req-abc" });
+    expect(body).toEqual({
+      error: GENERIC_PUBLIC_ERROR,
+      requestId: "req-abc",
+    });
+    expect(body.error).not.toContain("boom");
   });
 
   it("generates a requestId when the header is missing and echoes it back", async () => {

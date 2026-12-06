@@ -1,6 +1,7 @@
 import "server-only";
 
 import { UserFacingError } from "@/core/errors";
+import { toPublicError } from "@/core/public-error";
 import type { Workspace } from "@/core/workspace";
 import { currentRequestId, jsonError } from "@/lib/http/route-responses";
 
@@ -31,7 +32,7 @@ export async function withWorkspace(
     return await applyWorkspaceCookie(response, cookieId);
   } catch (error) {
     if (error instanceof UserFacingError) {
-      return jsonError(error.message, error.status);
+      return jsonError(toPublicError(error), error.status);
     }
     throw error;
   }
