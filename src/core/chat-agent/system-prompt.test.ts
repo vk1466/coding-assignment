@@ -74,6 +74,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain(
       "Do not ask the user to confirm a read-only query",
     );
+    expect(prompt).toContain("select version()");
+    expect(prompt).toContain("denylist");
+    expect(prompt).toContain("Do not ask them to confirm first");
   });
 
   it("tells a Teams reply that schedules come back to the conversation", () => {

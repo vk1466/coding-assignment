@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { WebInboxNotifier } from "./channel-notifier";
+import { createChannelRegistry, WebInboxNotifier } from "./channel-notifier";
 import { MemorySchedulerRepository } from "./data/memory-scheduler-repository";
-import { deliverDueScheduledMessageWith } from "./delivery";
+import {
+  deliverDueScheduledMessageOrFail,
+  deliverDueScheduledMessageWith,
+} from "./delivery";
 import { SchedulerUserError } from "./errors";
 import { WorkflowMessageScheduler } from "./message-scheduler";
 import type { ScheduledDeliveryStarter } from "./scheduled-delivery-starter";
@@ -172,29 +175,39 @@ describe("message scheduler", () => {
 });
 
 describe("delivery", () => {
-  it("sends text through the web inbox notifier", async () => {
+  it("delivers a scheduled text message into the web inbox", async () => {
     const repo = new MemorySchedulerRepository();
     const saved = await repo.insert(job(new Date("2026-12-05T20:02:00.000Z")));
-    const calls: string[] = [];
     await deliverDueScheduledMessageWith(saved.id, saved.workspaceId, {
       messages: repo,
       prompts: { run: () => Promise.reject(new Error("not used")) },
-      notifiers: {
-        forChannel(channel) {
-          if (channel !== "web") return undefined;
-          const inbox = new WebInboxNotifier(repo);
-          return {
-            deliver: (message, body) => {
-              calls.push(body);
-              return inbox.deliver(message, body);
-            },
-          };
-        },
-      },
+      notifiers: createChannelRegistry({
+        web: new WebInboxNotifier(repo),
+        teams: { deliver: () => Promise.resolve() },
+      }),
     });
-    expect(calls).toEqual(["check the report"]);
-    expect(repo.delivered[0]?.body).toBe("check the report");
     expect(repo.scheduled[0]?.status).toBe("sent");
+    expect(repo.delivered[0]?.body).toBe("check the report");
+    expect(repo.delivered[0]?.scheduledMessageId).toBe(saved.id);
+  });
+
+  it("marks the schedule failed when delivery setup throws", async () => {
+    const repo = new MemorySchedulerRepository();
+    const saved = await repo.insert(job(new Date("2026-12-05T20:02:00.000Z")));
+    await deliverDueScheduledMessageOrFail(
+      saved.id,
+      saved.workspaceId,
+      repo,
+      () =>
+        Promise.reject(
+          new Error(
+            "Scheduled delivery channels are not wired. Load @/app/wiring first.",
+          ),
+        ),
+    );
+    expect(repo.scheduled[0]?.status).toBe("failed");
+    expect(repo.scheduled[0]?.error).toMatch(/not wired/);
+    expect(repo.delivered[0]?.body).toMatch(/could not be delivered/);
   });
 
   it("answers a prompt at send time and does not send a canceled job", async () => {

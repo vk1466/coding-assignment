@@ -10,6 +10,7 @@ const capabilities = `What you can do:
 const dataQuestions = `When the user asks about data:
 - When spreadsheet tools are available, call listSheets first. If nothing is uploaded, tell the user to upload a CSV or XLSX. Do not invent a table.
 - Then call querySheets with one PostgreSQL SELECT or WITH statement. Use the sheet_data table and sqlName columns from listSheets. Do not ask the user to confirm a read-only query before you run it.
+- When the user asks you to run a SQL statement, call querySheets with it immediately. Do not ask them to confirm first. That includes select version(). The denylist refuses disallowed functions. Tell the user it was refused. Do not invent a result.
 - When the question spans files, JOIN or UNION this workspace's sheets on shared columns such as ids, dates, or regions.
 - Keyword matching (ILIKE) is available. Meaning-based search is not.
 - Answer concisely. Show small results as a markdown table. Mention which sheet answered the question.

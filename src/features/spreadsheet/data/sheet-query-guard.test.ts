@@ -114,6 +114,7 @@ describe("sheet query guardrails", () => {
   });
 
   it("rejects version(), current_user, and other session functions", () => {
+    expect(() => accept(`select version()`)).toThrow(/not allowed/i);
     expect(() =>
       accept(`select version(), current_user from sheet_data.${OURS} limit 1`),
     ).toThrow(/not allowed/i);

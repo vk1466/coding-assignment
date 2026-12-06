@@ -8,7 +8,7 @@ import {
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import { DrizzleScheduledMessageRepository } from "./data/scheduled-message-repository";
 import type { DeliveryDeps } from "./delivery";
-import { deliverDueScheduledMessageWith } from "./delivery";
+import { deliverDueScheduledMessageOrFail } from "./delivery";
 import {
   type MessageScheduler,
   WorkflowMessageScheduler,
@@ -42,15 +42,27 @@ type ChannelRegistryFactory = (
   messages: ScheduledMessageRepository,
 ) => ChannelRegistry;
 
-let channelRegistryFactory: ChannelRegistryFactory | undefined;
+/**
+ * The workflow step runs in its own bundle, so a module-local registry set
+ * from instrumentation is invisible there. globalThis is shared by both.
+ */
+const CHANNEL_REGISTRY_KEY = "bubblegum.scheduledChannelRegistry";
+
+function registryHolder(): Record<string, ChannelRegistryFactory | undefined> {
+  return globalThis as unknown as Record<
+    string,
+    ChannelRegistryFactory | undefined
+  >;
+}
 
 /** The composition root supplies the channel notifiers. See `app/wiring.ts`. */
 export function registerChannelRegistry(factory: ChannelRegistryFactory): void {
-  channelRegistryFactory = factory;
+  registryHolder()[CHANNEL_REGISTRY_KEY] = factory;
 }
 
 function deliveryDeps(): DeliveryDeps {
-  if (!channelRegistryFactory) {
+  const factory = registryHolder()[CHANNEL_REGISTRY_KEY];
+  if (!factory) {
     throw new Error(
       "Scheduled delivery channels are not wired. Load @/app/wiring first.",
     );
@@ -59,14 +71,27 @@ function deliveryDeps(): DeliveryDeps {
   return {
     messages: scheduled,
     prompts: new ChatAgentPromptRunner(),
-    notifiers: channelRegistryFactory(scheduled),
+    notifiers: factory(scheduled),
   };
 }
 
-/** Workflow step entry. Checks status, renders the body, then notifies. */
+/**
+ * Workflow step entry. Loads the composition root in this process, then
+ * delivers. A throw marks the row failed instead of leaving it scheduled.
+ */
 export async function deliverDueScheduledMessage(
   messageId: string,
   workspaceId: string,
 ): Promise<void> {
-  await deliverDueScheduledMessageWith(messageId, workspaceId, deliveryDeps());
+  const messages = getScheduledMessageRepository();
+  await deliverDueScheduledMessageOrFail(
+    messageId,
+    workspaceId,
+    messages,
+    async () => {
+      const { wireApp } = await import("@/app/wiring");
+      wireApp();
+      return deliveryDeps();
+    },
+  );
 }

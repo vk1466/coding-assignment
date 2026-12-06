@@ -83,7 +83,7 @@ export function createSpreadsheetChatTools(input: {
         spreadsheets.listSheetCatalog(workspaceId).then(toListPayload),
     }),
     querySheets: defineChatTool({
-      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. Do not ask the user to confirm before running it. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. On error, fix the SQL and call this once more.`,
+      description: `Run one read-only PostgreSQL SELECT or WITH query on this workspace's sheet_data tables. Use qualifiedTable and sqlName from listSheets. If the user asks you to run a statement, call this immediately, including select version(). Do not ask the user to confirm. The denylist refuses disallowed functions. Returns columns, rows, the SQL, the sheets used, and truncated=true past ${String(SPREADSHEET_LIMITS.queryRowCap)} rows. Include ORDER BY and LIMIT for top-N. On error, fix the SQL and call this once more.`,
       inputSchema: queryInput,
       execute: async ({ sql }): Promise<SheetQueryResult> => {
         try {

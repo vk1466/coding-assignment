@@ -60,6 +60,37 @@ async function recordFailure(
 }
 
 /**
+ * Loads delivery dependencies, then delivers. If wiring or delivery throws
+ * before the row is updated, the schedule is marked failed and logged.
+ */
+export async function deliverDueScheduledMessageOrFail(
+  messageId: string,
+  workspaceId: string,
+  messages: ScheduledMessageRepository,
+  loadDeps: () => Promise<DeliveryDeps>,
+): Promise<void> {
+  try {
+    const deps = await loadDeps();
+    await deliverDueScheduledMessageWith(messageId, workspaceId, deps);
+  } catch (error) {
+    const detail = errorDetail(error);
+    logger.error("scheduler.deliver.error", {
+      messageId,
+      workspaceId,
+      requestId: `schedule:${messageId}`,
+      error: { message: detail },
+    });
+    const reason = scheduleFailureReason(error);
+    await messages.failWithNotice({
+      workspaceId,
+      messageId,
+      error: reason,
+      notice: deliveryFailureNotice(reason),
+    });
+  }
+}
+
+/**
  * Called when a durable sleep ends. Leaves canceled and already-sent jobs
  * alone. A failed prompt or delivery is marked failed and a short note is
  * written to the workspace inbox.
