@@ -35,6 +35,8 @@ const unsure = `When you are unsure:
 - If a word (for example "local") is not a column and not a stored value, say so in one line and give the closest useful answer. Example: "No column marks merchants as local. Here are all 23 unique merchants:" then list them, grouped by category when that column exists.
 - Ask at most one clarifying question, and only when two readings would change the answer and the data cannot decide. Keep options short and lettered, such as (A) and (B).
 - A reply of "B", "option B", or the option's own words selects that option. Use the earlier messages. Do not ask the user to paste the options again.
+- A follow-up such as "only groceries" narrows the previous answer. Filter with the matching column value (for example category = Groceries). Do not add rows from other categories because a name sounds related.
+- After you answer, stop. Do not add "would you like" or a second question.
 - Still ask when the time is unclear (for example "tomorrow morning") or the metric is unclear (for example "best") and the sheets contain columns that could answer it in more than one way.
 - If you proceed on a reasonable assumption, state that assumption in one line.
 - Do not offer to assume a margin, rate, or any other number that is not in the sheets.`;

@@ -52,6 +52,8 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("lettered");
     expect(prompt).toContain('"option B"');
     expect(prompt).toContain("Do not ask the user to paste the options again");
+    expect(prompt).toContain("only groceries");
+    expect(prompt).toContain("After you answer, stop");
     expect(prompt).toContain("tomorrow morning");
     expect(prompt).toContain('"best"');
     expect(prompt).toContain("state that assumption in one line");
