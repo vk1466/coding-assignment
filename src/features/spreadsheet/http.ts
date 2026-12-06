@@ -2,15 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 
-import {
-  WorkspaceAccessError,
-  WorkspaceCookieRequiredError,
-} from "@/core/workspace";
-import { getRequestContext, logger } from "@/lib/observability";
-import {
-  applyWorkspaceCookie,
-  resolveMutableWorkspace,
-} from "@/lib/workspace/resolve-workspace";
+import { jsonError } from "@/lib/http/route-responses";
+import { logger } from "@/lib/observability";
+import { withWorkspace } from "@/lib/workspace/with-workspace";
 
 import { SpreadsheetUserError } from "./errors";
 import {
@@ -29,28 +23,7 @@ const UploadNameSchema = z
   .max(255)
   .regex(SPREADSHEET_EXTENSION);
 
-function requestId(): string {
-  return getRequestContext()?.requestId ?? "unknown";
-}
-
-function userErrorResponse(error: unknown, id: string): Response | null {
-  if (
-    error instanceof SpreadsheetUserError ||
-    error instanceof WorkspaceAccessError
-  ) {
-    return Response.json(
-      { error: error.message, requestId: id },
-      { status: error.status },
-    );
-  }
-  if (error instanceof WorkspaceCookieRequiredError) {
-    return Response.json(
-      { error: "Workspace session is missing.", requestId: id },
-      { status: 400 },
-    );
-  }
-  return null;
-}
+const RouteIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 function rejectOversizedBody(request: Request): void {
   const message = contentLengthError(request.headers.get("content-length"));
@@ -104,12 +77,8 @@ async function readUpload(request: Request): Promise<{
   };
 }
 
-export async function uploadSpreadsheetResponse(
-  request: Request,
-): Promise<Response> {
-  const id = requestId();
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+export function uploadSpreadsheetResponse(request: Request): Promise<Response> {
+  return withWorkspace(request, async ({ workspace }) => {
     const file = await readUpload(request);
     const spreadsheet = await getSpreadsheetService().upload({
       workspaceId: workspace.id,
@@ -126,51 +95,28 @@ export async function uploadSpreadsheetResponse(
         0,
       ),
     });
-    return await applyWorkspaceCookie(Response.json({ spreadsheet }), cookieId);
-  } catch (error) {
-    const response = userErrorResponse(error, id);
-    if (response) return response;
-    throw error;
-  }
+    return Response.json({ spreadsheet });
+  });
 }
 
-export async function listSpreadsheetsResponse(
-  request: Request,
-): Promise<Response> {
-  const id = requestId();
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+export function listSpreadsheetsResponse(request: Request): Promise<Response> {
+  return withWorkspace(request, async ({ workspace }) => {
     const spreadsheets = await getSpreadsheetService().listSpreadsheets(
       workspace.id,
     );
-    return await applyWorkspaceCookie(
-      Response.json({ spreadsheets }),
-      cookieId,
-    );
-  } catch (error) {
-    const response = userErrorResponse(error, id);
-    if (response) return response;
-    throw error;
-  }
+    return Response.json({ spreadsheets });
+  });
 }
 
-export async function deleteSpreadsheetResponse(
+export function deleteSpreadsheetResponse(
   request: Request,
   spreadsheetId: string,
 ): Promise<Response> {
-  const id = requestId();
-  const parsedId = z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{1,64}$/)
-    .safeParse(spreadsheetId);
+  const parsedId = RouteIdSchema.safeParse(spreadsheetId);
   if (!parsedId.success) {
-    return Response.json(
-      { error: "Spreadsheet not found.", requestId: id },
-      { status: 404 },
-    );
+    return Promise.resolve(jsonError("Spreadsheet not found.", 404));
   }
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+  return withWorkspace(request, async ({ workspace }) => {
     await getSpreadsheetService().deleteSpreadsheet(
       workspace.id,
       parsedId.data,
@@ -179,31 +125,17 @@ export async function deleteSpreadsheetResponse(
       workspaceId: workspace.id,
       spreadsheetId: parsedId.data,
     });
-    return await applyWorkspaceCookie(
-      new Response(null, { status: 204 }),
-      cookieId,
-    );
-  } catch (error) {
-    const response = userErrorResponse(error, id);
-    if (response) return response;
-    throw error;
-  }
+    return new Response(null, { status: 204 });
+  });
 }
 
-export async function previewSheetResponse(
+export function previewSheetResponse(
   request: Request,
   sheetId: string,
 ): Promise<Response> {
-  const id = requestId();
-  const parsedId = z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{1,64}$/)
-    .safeParse(sheetId);
+  const parsedId = RouteIdSchema.safeParse(sheetId);
   if (!parsedId.success) {
-    return Response.json(
-      { error: "Sheet not found.", requestId: id },
-      { status: 404 },
-    );
+    return Promise.resolve(jsonError("Sheet not found.", 404));
   }
   const rawLimit = new URL(request.url).searchParams.get("limit");
   const parsedLimit = z.coerce
@@ -213,36 +145,27 @@ export async function previewSheetResponse(
     .max(SPREADSHEET_LIMITS.previewMax)
     .safeParse(rawLimit ?? String(SPREADSHEET_LIMITS.previewDefault));
   if (!parsedLimit.success) {
-    return Response.json(
-      {
-        error: `Preview limit must be between 1 and ${String(SPREADSHEET_LIMITS.previewMax)}.`,
-        requestId: id,
-      },
-      { status: 400 },
+    return Promise.resolve(
+      jsonError(
+        `Preview limit must be between 1 and ${String(SPREADSHEET_LIMITS.previewMax)}.`,
+        400,
+      ),
     );
   }
-
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+  return withWorkspace(request, async ({ workspace }) => {
     const preview = await getSpreadsheetService().getSheetPreview(
       workspace.id,
       parsedId.data,
       parsedLimit.data,
     );
-    return await applyWorkspaceCookie(Response.json({ preview }), cookieId);
-  } catch (error) {
-    const response = userErrorResponse(error, id);
-    if (response) return response;
-    throw error;
-  }
+    return Response.json({ preview });
+  });
 }
 
-export async function loadSampleSpreadsheetResponse(
+export function loadSampleSpreadsheetResponse(
   request: Request,
 ): Promise<Response> {
-  const id = requestId();
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(request);
+  return withWorkspace(request, async ({ workspace }) => {
     const spreadsheet = await getSpreadsheetService().upload({
       workspaceId: workspace.id,
       fileName: SAMPLE_SALES_FILE_NAME,
@@ -253,10 +176,6 @@ export async function loadSampleSpreadsheetResponse(
       workspaceId: workspace.id,
       spreadsheetId: spreadsheet.id,
     });
-    return await applyWorkspaceCookie(Response.json({ spreadsheet }), cookieId);
-  } catch (error) {
-    const response = userErrorResponse(error, id);
-    if (response) return response;
-    throw error;
-  }
+    return Response.json({ spreadsheet });
+  });
 }

@@ -1,3 +1,5 @@
+import { UserFacingError } from "@/core/errors";
+
 /**
  * Workspace access is the only gate for spreadsheets, and later for chats
  * and schedules. Login is not built yet. `Actor` is here so a Microsoft
@@ -25,13 +27,10 @@ export interface WorkspaceAccess {
   canAccess(workspaceId: string, actor: Actor): Promise<boolean>;
 }
 
-export class WorkspaceAccessError extends Error {
-  readonly status: number;
-
+export class WorkspaceAccessError extends UserFacingError {
   constructor(message: string, status: number) {
-    super(message);
+    super(message, status);
     this.name = "WorkspaceAccessError";
-    this.status = status;
   }
 }
 

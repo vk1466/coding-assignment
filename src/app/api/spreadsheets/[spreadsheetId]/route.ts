@@ -1,14 +1,9 @@
 import { deleteSpreadsheetResponse } from "@/features/spreadsheet";
 import { withObservability } from "@/lib/observability";
 
-export function DELETE(
-  request: Request,
-  context: { params: Promise<{ spreadsheetId: string }> },
-): Promise<Response> {
-  return Promise.resolve(
-    withObservability("spreadsheets.delete", async (observed) => {
-      const { spreadsheetId } = await context.params;
-      return deleteSpreadsheetResponse(observed, spreadsheetId);
-    })(request),
-  );
-}
+export const DELETE = withObservability<{
+  params: Promise<{ spreadsheetId: string }>;
+}>("spreadsheets.delete", async (request, { params }) => {
+  const { spreadsheetId } = await params;
+  return deleteSpreadsheetResponse(request, spreadsheetId);
+});

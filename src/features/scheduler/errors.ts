@@ -1,17 +1,16 @@
+import { SafeMessageError, UserFacingError } from "@/core/errors";
+
 /** A schedule the model can read and correct. Safe to show as a tool error. */
-export class ScheduleValidationError extends Error {
+export class ScheduleValidationError extends SafeMessageError {
   constructor(message: string) {
     super(message);
     this.name = "ScheduleValidationError";
   }
 }
 
-export class SchedulerUserError extends Error {
-  readonly status: number;
-
+export class SchedulerUserError extends UserFacingError {
   constructor(message: string, status: number) {
-    super(message);
+    super(message, status);
     this.name = "SchedulerUserError";
-    this.status = status;
   }
 }

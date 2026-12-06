@@ -1,11 +1,14 @@
 import { logger } from "./logger";
 import { metrics, type MetricTags } from "./metrics";
 import { runWithRequestContext } from "./request-context";
+import { REQUEST_ID_HEADER } from "./request-id-header";
 import { withSpan } from "./tracing";
 
-const REQUEST_ID_HEADER = "x-request-id";
-
-export type RouteHandler = (request: Request) => Promise<Response> | Response;
+/** `Context` is the Next.js route context (for example `{ params }`). */
+export type RouteHandler<Context = unknown> = (
+  request: Request,
+  context: Context,
+) => Promise<Response> | Response;
 
 function readRequestId(request: Request): string {
   return request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
@@ -42,11 +45,14 @@ function recordRequestMetrics(
  * Wrap an App Router route handler with request-scoped logging, metrics, and
  * a tracing span. Produces a safe 500 JSON `{ error, requestId }` on throw.
  */
-export function withObservability(
+export function withObservability<Context = unknown>(
   routeName: string,
-  handler: RouteHandler,
-): RouteHandler {
-  return async function observed(request: Request): Promise<Response> {
+  handler: RouteHandler<Context>,
+): RouteHandler<Context> {
+  return async function observed(
+    request: Request,
+    context: Context,
+  ): Promise<Response> {
     const requestId = readRequestId(request);
     const method = request.method;
     const path = pathOf(request);
@@ -59,7 +65,7 @@ export function withObservability(
         async () => {
           logger.info("request.start", { route: routeName, method, path });
           try {
-            const response = await handler(request);
+            const response = await handler(request, context);
             const durationMs = Date.now() - started;
             const status = response.status;
             logger.info("request.end", {

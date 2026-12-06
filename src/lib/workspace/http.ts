@@ -7,20 +7,17 @@ import {
   WORKSPACE_ID_PATTERN,
   WorkspaceAccessError,
 } from "@/core/workspace";
-import { getRequestContext } from "@/lib/observability";
+import { jsonError, readJsonBody } from "@/lib/http/route-responses";
 
 import {
   applyWorkspaceCookie,
   resolveMutableWorkspace,
 } from "./resolve-workspace";
+import { withWorkspace } from "./with-workspace";
 
 const SwitchWorkspaceSchema = z.object({
   workspaceId: z.string().regex(WORKSPACE_ID_PATTERN),
 });
-
-function requestId(): string {
-  return getRequestContext()?.requestId ?? "unknown";
-}
 
 function withoutWorkspaceCookie(request: Request): Request {
   const headers = new Headers(request.headers);
@@ -89,40 +86,15 @@ export async function joinWorkspaceResponse(
 export async function switchWorkspaceResponse(
   request: Request,
 ): Promise<Response> {
-  const id = requestId();
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json(
-      { error: "Invalid JSON body", requestId: id },
-      { status: 400 },
-    );
-  }
+  const json = await readJsonBody(request);
+  if (!json.ok) return json.response;
 
-  const parsed = SwitchWorkspaceSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json(
-      { error: "Enter a valid workspace id.", requestId: id },
-      { status: 400 },
-    );
-  }
+  const parsed = SwitchWorkspaceSchema.safeParse(json.body);
+  if (!parsed.success) return jsonError("Enter a valid workspace id.", 400);
 
   const url = new URL(`/w/${parsed.data.workspaceId}`, request.url);
   const joinRequest = new Request(url, { headers: request.headers });
-  try {
-    const { workspace, cookieId } = await resolveMutableWorkspace(joinRequest);
-    return await applyWorkspaceCookie(
-      Response.json({ workspaceId: workspace.id }),
-      cookieId,
-    );
-  } catch (error) {
-    if (error instanceof WorkspaceAccessError) {
-      return Response.json(
-        { error: error.message, requestId: id },
-        { status: error.status },
-      );
-    }
-    throw error;
-  }
+  return withWorkspace(joinRequest, ({ workspace }) =>
+    Response.json({ workspaceId: workspace.id }),
+  );
 }

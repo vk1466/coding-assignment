@@ -1,14 +1,9 @@
 import { previewSheetResponse } from "@/features/spreadsheet";
 import { withObservability } from "@/lib/observability";
 
-export function GET(
-  request: Request,
-  context: { params: Promise<{ sheetId: string }> },
-): Promise<Response> {
-  return Promise.resolve(
-    withObservability("spreadsheets.preview", async (observed) => {
-      const { sheetId } = await context.params;
-      return previewSheetResponse(observed, sheetId);
-    })(request),
-  );
-}
+export const GET = withObservability<{
+  params: Promise<{ sheetId: string }>;
+}>("spreadsheets.preview", async (request, { params }) => {
+  const { sheetId } = await params;
+  return previewSheetResponse(request, sheetId);
+});

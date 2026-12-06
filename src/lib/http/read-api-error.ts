@@ -1,4 +1,4 @@
-const REQUEST_ID_HEADER = "x-request-id";
+import { REQUEST_ID_HEADER } from "@/lib/observability/request-id-header";
 
 function withRequestId(message: string, requestId: string | null): string {
   if (!requestId) return message;

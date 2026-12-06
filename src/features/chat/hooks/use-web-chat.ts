@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { useMemo, useState } from "react";
 
 import { createWebChatTransport } from "@/lib/clients/ai-gateway/browser";
+import { REQUEST_ID_HEADER } from "@/lib/observability/request-id-header";
 
 export function useWebChat() {
   const [requestId, setRequestId] = useState<string | undefined>();
@@ -12,7 +13,7 @@ export function useWebChat() {
     () =>
       createWebChatTransport({
         onResponse(response) {
-          const id = response.headers.get("x-request-id");
+          const id = response.headers.get(REQUEST_ID_HEADER);
           if (id) setRequestId(id);
         },
       }),

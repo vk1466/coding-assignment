@@ -23,6 +23,7 @@ describe("withObservability", () => {
         method: "GET",
         headers: { "x-request-id": "req-abc" },
       }),
+      undefined,
     );
     expect(res.status).toBe(500);
     expect(res.headers.get("x-request-id")).toBe("req-abc");
@@ -34,7 +35,10 @@ describe("withObservability", () => {
     const handler = withObservability("ok", () =>
       Response.json({ ok: true }, { status: 200 }),
     );
-    const res = await handler(new Request("https://example.com/api/ok"));
+    const res = await handler(
+      new Request("https://example.com/api/ok"),
+      undefined,
+    );
     expect(res.status).toBe(200);
     const requestId = res.headers.get("x-request-id");
     expect(requestId).toBeTruthy();

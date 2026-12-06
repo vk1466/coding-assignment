@@ -1,11 +1,6 @@
-const GENERIC_REASON = "Something went wrong while sending it.";
+import { SafeMessageError } from "@/core/errors";
 
-const FRIENDLY_ERROR_NAMES = new Set([
-  "SheetQueryError",
-  "SpreadsheetUserError",
-  "ScheduleValidationError",
-  "SchedulerUserError",
-]);
+const GENERIC_REASON = "Something went wrong while sending it.";
 
 /** A short reason safe to store and show. Stacks and driver text are dropped. */
 export function scheduleFailureReason(error: unknown): string {
@@ -13,7 +8,7 @@ export function scheduleFailureReason(error: unknown): string {
   const raw = error.message.trim();
   if (!raw) return GENERIC_REASON;
   const collapsed = raw.replace(/\s+/g, " ").slice(0, 240);
-  if (FRIENDLY_ERROR_NAMES.has(error.name)) return collapsed;
+  if (error instanceof SafeMessageError) return collapsed;
   if (
     raw.includes("\n") ||
     collapsed.length > 160 ||
