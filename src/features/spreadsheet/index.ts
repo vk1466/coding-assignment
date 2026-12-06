@@ -14,4 +14,3 @@ export {
   getSpreadsheetService,
   listWorkspaceSheetNames,
 } from "./spreadsheet-factory";
-export { WorkspaceHome } from "./workspace-home";

@@ -1,10 +1,10 @@
-import type { WorkflowClient } from "@/lib/clients/workflow";
 import { logger, metrics } from "@/lib/observability";
 
 import type { ScheduledMessageRepository } from "./data/scheduled-message-repository";
 import { SchedulerUserError, ScheduleValidationError } from "./errors";
 import { SCHEDULER_LIMITS } from "./limits";
 import { resolveRunAt } from "./schedule-time";
+import type { ScheduledDeliveryStarter } from "./scheduled-delivery-starter";
 import type { ScheduledMessage, ScheduleJob } from "./types";
 
 export interface MessageScheduler {
@@ -26,7 +26,7 @@ function safeStartError(error: unknown): { name: string; message: string } {
 export class WorkflowMessageScheduler implements MessageScheduler {
   constructor(
     private readonly messages: ScheduledMessageRepository,
-    private readonly workflows: WorkflowClient,
+    private readonly workflows: ScheduledDeliveryStarter,
     private readonly now: () => Date = () => new Date(),
   ) {}
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { withWorkspace } from "@/lib/workspace/with-workspace";
+import { withWorkspace } from "@/features/workspace";
 
 import { toInboxView } from "./inbox-view";
 import {

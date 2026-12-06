@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkflowClient } from "@/lib/clients/workflow";
-
 import { WebInboxNotifier } from "./channel-notifier";
 import { MemorySchedulerRepository } from "./data/memory-scheduler-repository";
 import { deliverDueScheduledMessageWith } from "./delivery";
 import { SchedulerUserError } from "./errors";
 import { WorkflowMessageScheduler } from "./message-scheduler";
+import type { ScheduledDeliveryStarter } from "./scheduled-delivery-starter";
 import type { ScheduledMessage } from "./types";
 
 const NOW = new Date("2026-12-05T20:00:00.000Z");
 
-class FakeWorkflow implements WorkflowClient {
+class FakeWorkflow implements ScheduledDeliveryStarter {
   readonly starts: { messageId: string; runAt: string }[] = [];
   fail = false;
 

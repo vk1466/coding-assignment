@@ -8,10 +8,10 @@ import {
   WorkspaceCookieRequiredError,
 } from "@/core/workspace";
 import { InboxBell } from "@/features/scheduler";
-import { resolvePageWorkspace } from "@/lib/workspace/resolve-workspace";
+import { getSpreadsheetService } from "@/features/spreadsheet";
+import { resolvePageWorkspace } from "@/features/workspace";
 
 import { HomeScreen } from "./components/home-screen";
-import { getSpreadsheetService } from "./spreadsheet-factory";
 
 export async function WorkspaceHome({
   notice = null,

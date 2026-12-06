@@ -87,9 +87,13 @@ const eslintConfig = defineConfig([
           paths: vendorSdkRestrictedPaths,
           patterns: [
             {
-              group: ["@/features/*/*", "@/features/*/*/**"],
+              group: [
+                "@/features/*/*",
+                "!@/features/*/client",
+                "@/features/*/*/**",
+              ],
               message:
-                "Import features only via @/features/<feature> (public index), never deep internals.",
+                "Import features only via @/features/<feature> (public index) or its client-safe @/features/<feature>/client entry, never deep internals.",
             },
             {
               // Server-side vendor SDK subpaths. `@ai-sdk/react` is a client-only
@@ -123,9 +127,13 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/features/*/*", "@/features/*/*/**"],
+              group: [
+                "@/features/*/*",
+                "!@/features/*/client",
+                "@/features/*/*/**",
+              ],
               message:
-                "Import features only via @/features/<feature> (public index), never deep internals.",
+                "Import features only via @/features/<feature> (public index) or its client-safe @/features/<feature>/client entry, never deep internals.",
             },
           ],
         },

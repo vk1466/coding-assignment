@@ -2,10 +2,10 @@ import { getChatAgent } from "@/core/chat-agent";
 import { parseChatRequestBody } from "@/features/chat";
 import { registerSchedulerChatTools } from "@/features/scheduler";
 import { registerSpreadsheetChatTools } from "@/features/spreadsheet";
+import { withWorkspace } from "@/features/workspace";
 import { toUiMessageStreamResponse } from "@/lib/clients/ai-gateway";
 import { jsonError, readJsonBody } from "@/lib/http/route-responses";
 import { REQUEST_ID_HEADER, withObservability } from "@/lib/observability";
-import { withWorkspace } from "@/lib/workspace/with-workspace";
 
 registerSpreadsheetChatTools();
 registerSchedulerChatTools();

@@ -4,35 +4,23 @@ import { start } from "workflow/api";
 
 import { logger } from "@/lib/observability";
 
-import { scheduledMessageWorkflow } from "./scheduled-message-workflow";
-
-export interface ScheduledDeliveryStart {
-  messageId: string;
-  workspaceId: string;
-  /** ISO-8601 instant. */
-  runAt: string;
-}
-
 export interface WorkflowClient {
-  startScheduledDelivery(
-    input: ScheduledDeliveryStart,
+  /** Starts a durable workflow run. The caller owns the workflow definition. */
+  start<Args extends unknown[], Result>(
+    workflow: (...args: Args) => Promise<Result>,
+    args: Args,
   ): Promise<{ runId: string }>;
 }
 
 class VercelWorkflowClient implements WorkflowClient {
-  async startScheduledDelivery(
-    input: ScheduledDeliveryStart,
+  async start<Args extends unknown[], Result>(
+    workflow: (...args: Args) => Promise<Result>,
+    args: Args,
   ): Promise<{ runId: string }> {
-    const run = await start(scheduledMessageWorkflow, [
-      input.messageId,
-      input.workspaceId,
-      input.runAt,
-    ]);
-    logger.info("workflow.schedule.start", {
-      messageId: input.messageId,
-      workspaceId: input.workspaceId,
+    const run = await start(workflow, args);
+    logger.info("workflow.start", {
+      workflow: workflow.name,
       runId: run.runId,
-      runAt: input.runAt,
     });
     return { runId: run.runId };
   }

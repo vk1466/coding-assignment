@@ -2,9 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 
+import { withWorkspace } from "@/features/workspace";
 import { jsonError } from "@/lib/http/route-responses";
 import { logger } from "@/lib/observability";
-import { withWorkspace } from "@/lib/workspace/with-workspace";
 
 import { SpreadsheetUserError } from "./errors";
 import {

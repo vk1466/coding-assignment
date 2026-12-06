@@ -1,4 +1,4 @@
-import { sleep } from "workflow";
+import { sleep } from "@/lib/clients/workflow/durable";
 
 /** Recorded once so a replay does not recompute the wait. */
 async function remainingDelayMs(runAtIso: string): Promise<number> {
@@ -29,6 +29,6 @@ async function deliverScheduledMessageStep(
   workspaceId: string,
 ): Promise<void> {
   "use step";
-  const { deliverDueScheduledMessage } = await import("@/features/scheduler");
+  const { deliverDueScheduledMessage } = await import("./scheduler-factory");
   await deliverDueScheduledMessage(messageId, workspaceId);
 }

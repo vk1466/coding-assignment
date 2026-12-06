@@ -5,11 +5,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ChatPanel } from "@/features/chat";
+import {
+  requestSampleSpreadsheet,
+  SpreadsheetPanel,
+  type SpreadsheetSummary,
+} from "@/features/spreadsheet/client";
+import { WorkspaceBar } from "@/features/workspace/client";
 import { cn } from "@/lib/utils";
-
-import { requestSampleSpreadsheet } from "../request-sample";
-import { type SpreadsheetSummary } from "../types";
-import { SpreadsheetPanel } from "./spreadsheet-panel";
 
 export function HomeScreen({
   title,
@@ -28,6 +30,7 @@ export function HomeScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [samplePending, setSamplePending] = useState(false);
   const [sampleError, setSampleError] = useState<string | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const sampleLock = useRef(false);
   const hasSheets = spreadsheets.some((file) => file.sheets.length > 0);
 
@@ -135,7 +138,13 @@ export function HomeScreen({
             </Button>
           </div>
           <SpreadsheetPanel
-            workspaceId={workspaceId}
+            header={
+              <WorkspaceBar
+                workspaceId={workspaceId}
+                onError={setWorkspaceError}
+              />
+            }
+            externalError={workspaceError}
             spreadsheets={spreadsheets}
             onSpreadsheetsChange={setSpreadsheets}
             samplePending={samplePending}
@@ -145,6 +154,7 @@ export function HomeScreen({
             }}
             onDismissSampleError={() => {
               setSampleError(null);
+              setWorkspaceError(null);
             }}
           />
         </aside>

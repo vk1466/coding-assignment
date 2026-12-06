@@ -7,7 +7,8 @@ import {
   WORKSPACE_COOKIE,
   WorkspaceCookieRequiredError,
 } from "@/core/workspace";
-import { createWorkspaceAccess } from "@/features/workspace";
+
+import { createWorkspaceAccess } from "./workspace-factory";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 

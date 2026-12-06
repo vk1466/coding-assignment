@@ -1,7 +1,5 @@
 import "server-only";
 
-import { getWorkflowClient } from "@/lib/clients/workflow";
-
 import { createChannelRegistry, WebInboxNotifier } from "./channel-notifier";
 import { DrizzleDeliveredMessageRepository } from "./data/delivered-message-repository";
 import { DrizzleScheduledMessageRepository } from "./data/scheduled-message-repository";
@@ -12,6 +10,7 @@ import {
   WorkflowMessageScheduler,
 } from "./message-scheduler";
 import { ChatAgentPromptRunner } from "./run-scheduled-prompt";
+import { WorkflowDeliveryStarter } from "./scheduled-delivery-starter";
 
 let messages: DrizzleScheduledMessageRepository | undefined;
 let delivered: DrizzleDeliveredMessageRepository | undefined;
@@ -30,7 +29,7 @@ export function getDeliveredMessageRepository(): DrizzleDeliveredMessageReposito
 export function getMessageScheduler(): MessageScheduler {
   scheduler ??= new WorkflowMessageScheduler(
     getScheduledMessageRepository(),
-    getWorkflowClient(),
+    new WorkflowDeliveryStarter(),
   );
   return scheduler;
 }

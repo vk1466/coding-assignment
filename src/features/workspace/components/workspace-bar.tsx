@@ -1,25 +1,36 @@
 "use client";
 
 import { Check, Link } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { workspaceIdFromInput } from "@/core/workspace";
 
+import { requestWorkspaceSwitch } from "../switch-workspace-request";
+
 export function WorkspaceBar({
   workspaceId,
-  pending,
-  onSwitch,
-  actions,
+  onError,
 }: {
   workspaceId: string;
-  pending: boolean;
-  onSwitch: (workspaceId: string) => Promise<void>;
-  actions?: ReactNode;
+  /** Receives a switch failure message, or null when a new switch starts. */
+  onError: (message: string | null) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
+
+  async function switchWorkspace(nextId: string): Promise<void> {
+    onError(null);
+    setPending(true);
+    const result = await requestWorkspaceSwitch(nextId);
+    setPending(false);
+    if (result.ok) router.refresh();
+    else onError(result.error);
+  }
 
   async function copyLink(): Promise<void> {
     const url = `${window.location.origin}/w/${workspaceId}`;
@@ -44,7 +55,6 @@ export function WorkspaceBar({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {actions}
           <Button
             type="button"
             variant="outline"
@@ -64,7 +74,7 @@ export function WorkspaceBar({
           event.preventDefault();
           const next = workspaceIdFromInput(draft);
           if (!next || pending) return;
-          void onSwitch(next);
+          void switchWorkspace(next);
         }}
       >
         <label className="sr-only" htmlFor="workspace-id">

@@ -1,4 +1,4 @@
-import { WorkspaceHome } from "@/features/spreadsheet";
+import { WorkspaceHome } from "@/features/web";
 
 const INVALID_WORKSPACE_NOTICE =
   "That workspace link is invalid. Started a fresh workspace.";
