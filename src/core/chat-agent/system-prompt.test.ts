@@ -62,6 +62,12 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Do not assume a margin");
     expect(prompt).toContain("first 200 rows");
     expect(prompt).toContain("Never invent or estimate");
+    expect(prompt).toContain("forecasting is not supported");
+    expect(prompt).toContain("historical average or trend");
+    expect(prompt).toContain("not a prediction");
+    expect(prompt).toContain("Do not offer a partial version");
+    expect(prompt).toContain("shorter essay");
+    expect(prompt).toContain("Never stop after announcing a tool call");
     expect(prompt).toContain("try once more");
     expect(prompt).toContain("Request id: req-honesty");
     expect(prompt).toContain("JOIN or UNION");

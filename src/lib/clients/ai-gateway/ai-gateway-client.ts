@@ -26,6 +26,8 @@ import {
   withSpan,
 } from "@/lib/observability";
 
+import { fixedTextModel } from "./fixed-text-model";
+
 export type StreamTextResponse = ReturnType<typeof streamText>;
 
 /**
@@ -60,9 +62,16 @@ export interface DecideOptions<
   maxRetries?: number;
 }
 
+export interface FixedTextOptions {
+  text: string;
+  requestId?: string;
+}
+
 export interface AiGatewayClient {
   /** Streaming chat completion. Returns the AI SDK stream result. */
   streamText(options: StreamTextOptions): Promise<StreamTextResponse>;
+  /** Streams one fixed reply without calling a model provider. */
+  streamFixedText(options: FixedTextOptions): Promise<StreamTextResponse>;
   /** One decision call. Questions in `questions` are answered together. */
   decide<QUESTIONS extends Record<string, Experimental_DecisionQuestion>>(
     options: DecideOptions<QUESTIONS>,
@@ -206,6 +215,15 @@ class AiSdkGatewayClient implements AiGatewayClient {
           throw err;
         }
       },
+    );
+  }
+
+  streamFixedText(options: FixedTextOptions): Promise<StreamTextResponse> {
+    return Promise.resolve(
+      streamText({
+        model: fixedTextModel(options.text),
+        messages: [{ role: "user", content: options.text }],
+      }),
     );
   }
 

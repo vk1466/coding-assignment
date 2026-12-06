@@ -25,7 +25,7 @@ const INTENT_CRITERIA = {
   manage_schedules:
     "Asks to list, show, or cancel scheduled messages. Not a new schedule.",
   unsupported:
-    "A concrete request for a repeating schedule, editing or writing spreadsheet data, a file type other than CSV or XLSX, live web or real-time information, or search by meaning.",
+    "A concrete request this assistant must refuse: a repeating schedule, editing or writing spreadsheet data, forecasting or predicting a future value, writing an essay or other content that is not a spreadsheet answer, a file type other than CSV or XLSX, live web or real-time information, or search by meaning.",
   small_talk_or_help:
     "A greeting, thanks, or a question about what this assistant can do.",
   unclear:
@@ -36,7 +36,7 @@ const QUESTIONS = {
   intent: {
     type: "choice" as const,
     instructions:
-      "What is this user turn asking for? Pick the closest option. Use recentTurns to resolve a short reply such as a letter, 'option B', or a restatement of an earlier option. Recurring schedules, editing data, other file types, and live web information are unsupported.",
+      "What is this user turn asking for? Pick the closest option. Use recentTurns to resolve a short reply such as a letter, 'option B', or a restatement of an earlier option. Recurring schedules, editing data, forecasting, essays, other file types, and live web information are unsupported.",
     criteria: INTENT_CRITERIA,
   },
   answerable: {

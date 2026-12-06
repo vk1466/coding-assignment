@@ -34,10 +34,11 @@ const INTENT_HINTS: Record<ChatIntent, string> = {
     "Intent: schedule a message — use the scheduler tools for one one-time message.",
   manage_schedules: "Intent: manage schedules — list or cancel only.",
   unsupported:
-    "Intent: unsupported — say plainly it is not supported yet and offer what you can do.",
+    "Intent: unsupported — say in one or two sentences that this is not supported. Do not offer a shorter or partial version. You can answer questions about uploaded spreadsheets and schedule a one-time message.",
   small_talk_or_help:
-    "Intent: small talk or help — reply briefly without tools.",
-  unclear: "Intent: unclear — ask one short clarifying question.",
+    "Intent: small talk or help — reply briefly without tools. Do not announce a tool call.",
+  unclear:
+    "Intent: unclear — ask one short clarifying question. Do not call a tool, and do not say that you are calling one.",
 };
 
 export function applyIntentPolicy(

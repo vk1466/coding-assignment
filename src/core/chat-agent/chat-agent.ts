@@ -5,6 +5,7 @@ import {
   decisionBadgeFor,
   decisionHints,
   type DecisionMaker,
+  type IntentDecision,
   type ToolSelection,
   toolSelectionFor,
 } from "@/core/decisions";
@@ -69,6 +70,10 @@ export type ChatToolBuilder = (
   groups: ChatToolGroups,
 ) => ToolSet;
 
+/** Shown instead of a model turn when the workspace has no sheet to query. */
+export const EMPTY_WORKSPACE_REPLY =
+  "Upload a CSV or Excel file first. After that, I can answer questions about the sheet or schedule a one-time message.";
+
 export interface ChatAgentConfig {
   aiClient: AiGatewayClient;
   /** A function is called per request so the clock and timezone stay current. */
@@ -91,6 +96,14 @@ function baseInstructions(
 function withHints(base: string, hints: readonly string[]): string {
   if (hints.length === 0) return base;
   return `${base}\n\n${hints.join("\n")}`;
+}
+
+function asksAboutSheets(intent: IntentDecision): boolean {
+  return (
+    !intent.passThrough &&
+    intent.sheets.length === 0 &&
+    (intent.intent === "spreadsheet_question" || intent.intent === "unclear")
+  );
 }
 
 function toToolGroups(selection: ToolSelection): ChatToolGroups {
@@ -216,6 +229,19 @@ export function createChatAgent(config: ChatAgentConfig): ChatAgent {
             : "skipped",
         });
         const hasHistory = snapshot.recentTurns.length > 0;
+        if (asksAboutSheets(intent)) {
+          logger.info("chat.empty_workspace", {
+            requestId: context.requestId,
+            intent: intent.intent,
+          });
+          return {
+            stream: await aiClient.streamFixedText({
+              text: EMPTY_WORKSPACE_REPLY,
+              requestId: context.requestId,
+            }),
+            decision: decisionBadgeFor(intent),
+          };
+        }
         return await stream({
           messages,
           context,

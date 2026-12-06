@@ -31,3 +31,16 @@ describe("AiGatewayClient.decide", () => {
     expect(result.answers.ok).toEqual({ type: "boolean", probability: 0.8 });
   });
 });
+
+describe("AiGatewayClient.streamFixedText", () => {
+  it("returns the fixed text without a provider call", async () => {
+    const result = await getAiGatewayClient().streamFixedText({
+      text: "Upload a CSV or Excel file first.",
+      requestId: "req-fixed",
+    });
+    await expect(result.text).resolves.toBe(
+      "Upload a CSV or Excel file first.",
+    );
+    await expect(result.toolResults).resolves.toEqual([]);
+  });
+});

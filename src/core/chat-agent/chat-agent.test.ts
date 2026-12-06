@@ -8,22 +8,28 @@ import type {
   ToolSet,
 } from "@/lib/clients/ai-gateway";
 
-import { createChatAgent } from "./chat-agent";
+import { createChatAgent, EMPTY_WORKSPACE_REPLY } from "./chat-agent";
 import { SYSTEM_PROMPT } from "./system-prompt";
 
 function makeMockClient(): {
   client: AiGatewayClient;
   streamText: ReturnType<typeof vi.fn>;
+  streamFixedText: ReturnType<typeof vi.fn>;
 } {
   const streamText = vi.fn(() =>
+    Promise.resolve({} as unknown as StreamTextResponse),
+  );
+  const streamFixedText = vi.fn(() =>
     Promise.resolve({} as unknown as StreamTextResponse),
   );
   return {
     client: {
       streamText,
+      streamFixedText,
       decide: vi.fn(),
     },
     streamText,
+    streamFixedText,
   };
 }
 
@@ -130,7 +136,7 @@ describe("ChatAgent decision gate", () => {
     intent: IntentDecision,
     answerability: AnswerabilityDecision,
   ) {
-    const { client, streamText } = makeMockClient();
+    const { client, streamText, streamFixedText } = makeMockClient();
     const routeIntent = vi.fn(() => Promise.resolve(intent));
     const checkAnswerable = vi.fn(() => Promise.resolve(answerability));
     const createTools = vi.fn(() => ({}));
@@ -140,7 +146,14 @@ describe("ChatAgent decision gate", () => {
       createTools,
       decisions: { routeIntent, checkAnswerable },
     });
-    return { agent, streamText, createTools, routeIntent, checkAnswerable };
+    return {
+      agent,
+      streamText,
+      streamFixedText,
+      createTools,
+      routeIntent,
+      checkAnswerable,
+    };
   }
 
   function routed(
@@ -225,7 +238,10 @@ describe("ChatAgent decision gate", () => {
     expect(createTools).toHaveBeenCalledWith(context, []);
     const call = streamText.mock.calls[0]?.[0] as { instructions: string };
     expect(call.instructions).toContain(
-      "Intent: unsupported — say plainly it is not supported yet and offer what you can do",
+      "Intent: unsupported — say in one or two sentences that this is not supported",
+    );
+    expect(call.instructions).toContain(
+      "Do not offer a shorter or partial version",
     );
   });
 
@@ -276,6 +292,45 @@ describe("ChatAgent decision gate", () => {
       tools,
     });
     expect(result.decision).toBeNull();
+  });
+
+  it("answers an empty workspace without calling the model or a tool", async () => {
+    const { client, streamText, streamFixedText } = makeMockClient();
+    const createTools = vi.fn(() => ({}));
+    const agent = createChatAgent({
+      aiClient: client,
+      systemPrompt: "base",
+      createTools,
+      decisions: {
+        routeIntent: () =>
+          Promise.resolve({
+            passThrough: false,
+            intent: "unclear",
+            confidence: 0.35,
+            sheets: [],
+          }),
+        checkAnswerable: () => Promise.resolve({ applies: false }),
+      },
+    });
+    const result = await agent.respond({ messages, context });
+    expect(streamText).not.toHaveBeenCalled();
+    expect(createTools).not.toHaveBeenCalled();
+    expect(streamFixedText).toHaveBeenCalledWith({
+      text: EMPTY_WORKSPACE_REPLY,
+      requestId: context.requestId,
+    });
+    expect(EMPTY_WORKSPACE_REPLY).toMatch(/upload a csv/i);
+    expect(result.decision?.intent).toBe("unclear");
+  });
+
+  it("still asks a data question when the workspace has sheets", async () => {
+    const { agent, streamText, streamFixedText } = agentWith(
+      routed("unclear", 0.35),
+      { applies: false },
+    );
+    await agent.respond({ messages, context });
+    expect(streamFixedText).not.toHaveBeenCalled();
+    expect(streamText).toHaveBeenCalled();
   });
 
   it("does not gate a scheduled prompt run", async () => {

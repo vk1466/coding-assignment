@@ -107,6 +107,12 @@ describe("decision policy", () => {
       "Do not ask them to paste the options again",
     );
     expect(
+      decisionHints(intent("unclear", 0.4), { applies: false }).join("\n"),
+    ).toContain("Do not call a tool");
+    expect(
+      decisionHints(intent("unsupported", 0.9), { applies: false }).join("\n"),
+    ).toContain("Do not offer a shorter or partial version");
+    expect(
       decisionHints(intent("unclear", 0, true), { applies: false }),
     ).toEqual([]);
   });
